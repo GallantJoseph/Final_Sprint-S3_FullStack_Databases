@@ -43,11 +43,11 @@ app.get('/', async (request, response) => {
 });
 
 app.get('/login', async (request, response) => {
-    
+    response.render('login');
 });
 
 app.get('/signup', async (request, response) => {
-    return response.render('signup');
+    return response.render('signup', {errorMessage: ""});
 });
 
 app.get('/dashboard', async (request, response) => {
@@ -55,7 +55,7 @@ app.get('/dashboard', async (request, response) => {
 });
 
 app.get('/profile', async (request, response) => {
-    
+    return response.render('index/profile');
 });
 
 app.post('/logout', (request, response) => {
