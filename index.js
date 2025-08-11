@@ -22,6 +22,25 @@ app.use(session({
     saveUninitialized: true
 }));
 
+// Create the User Schema and the Model
+const userSchema = new mongoose.Schema({
+  username: { type: String, required: true, unique: true },
+  dataJoined: { type: Date, required: true },
+  banned: { type: Boolean, required: true },
+  dateBanned: { type: Date, required: false },
+});
+
+const UserModel = mongoose.model("user", userSchema);
+
+// Create the Chat Log Schema and the Model
+const chatLogSchema = new mongoose.Schema({
+  username: { type: String, required: true},
+  message: { type: String, required: true },
+  timeStamp: { type: Date, required: true },
+});
+
+const ChatLogModel = mongoose.model("chat_log", chatLogSchema);
+
 let connectedClients = [];
 
 //Note: These are (probably) not all the required routes, nor are the ones present all completed.

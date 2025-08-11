@@ -30,7 +30,7 @@ function onUserDisconnected(username) {
 }
 
 /**
- * Handles updating the chat when a new message is receieved
+ * Handles updating the chat when a new message is received
  * 
  * This function isn't necessary and should be deleted if unused. But it's left as a hint to how you might want 
  * to handle new messages arriving
