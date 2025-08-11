@@ -1,5 +1,6 @@
 body {
-    background: linear-gradient(90deg, rgba(93,142,251,1) 0%, rgba(93,142,251,1) 30%, rgba(0,212,255,1) 100%);
+    /*background: linear-gradient(90deg, rgba(93,142,251,1) 0%, rgba(93,142,251,1) 30%, rgba(0,212,255,1) 100%); */
+    background-color: royalblue;
     height: 100%;
     padding: 0px;
     margin: 0px;
@@ -11,6 +12,49 @@ body {
 
 body .main-content, body header {
     display: flex !important;
+}
+
+#main-navigation, #footer-section {
+    padding-top: 80px;
+    width: 50%;
+    margin: auto;
+}
+
+#footer-section p {
+    text-align: center;
+}
+
+#main-navigation ul {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    list-style: none;
+}
+
+#main-navigation a, #logout-button {
+    color: royalblue;
+    background-color: white;
+    padding: 16px;
+    font-size: 1.5rem;
+    text-decoration: none;
+    border-radius: 15px;
+}
+
+#main-navigation a:hover {
+    color: white;
+    background-color: navy;
+    border-radius: 15px;
+}
+
+#logout-button {
+    color: white;
+    background-color: lightcoral;
+    border: none;
+}
+
+#logout-button:hover {
+    cursor: pointer;
 }
 
 .main-content {
