@@ -1,7 +1,9 @@
-
-    <div class="main-content">
-        <h1>Live Chat</h1>
-        <div class="chat-widget">
+<%- include('../partials/header.ejs', {title: "Code Brew Web Chat Application"}) %>
+        <div class="main-content">
+            <h1>Live Chat</h1>
+            <div class="chat-widget"></div>
         </div>
-    </div>
-    <script src="/frontend.js" type="application/javascript"></script>
+        <script src="/frontend.js" type="application/javascript"></script>
+        <%- include('../partials/footer.ejs') %>
+    </body>
+</html>
