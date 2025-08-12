@@ -32,7 +32,7 @@ body .main-content, body header {
     list-style: none;
 }
 
-#main-navigation a, #logout-button {
+#main-navigation a, #logout-button, .link-button {
     color: royalblue;
     background-color: white;
     padding: 16px;
@@ -45,6 +45,11 @@ body .main-content, body header {
     color: white;
     background-color: navy;
     border-radius: 15px;
+}
+
+.link-button {
+    margin-top: 20px;
+    margin-bottom: 20px;
 }
 
 #logout-button {

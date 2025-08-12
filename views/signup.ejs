@@ -1,4 +1,4 @@
-<%- include('partials/header.ejs', {title: "Code Brew Chat Signup" }) %>
+<%- include('partials/header.ejs', {title: "Code Brew Chat Signup", user }) %>
         <div class="main-content">
             <h1>Sign Up</h1>
             <form action="/signup" method="post" style="width: 300px;">
@@ -15,10 +15,11 @@
                 </div>
                 <button type="submit" class="action-button full-width">Sign Up</button>
             </form>
-            <p style="font-size: 16px; margin-top: 30px;">
+            <p>
                 Already have an account?&nbsp;
-                <a href="/login" class="register-link">Log in!</a>
+                <a href="/login">Log in!</a>
             </p>
+            <a href="/" class="link-button">Go back</a>
         </div>
         <%- include('partials/footer.ejs') %>
     </body>
