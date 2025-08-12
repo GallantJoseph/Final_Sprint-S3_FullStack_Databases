@@ -8,6 +8,8 @@ const MESSAGE_TYPE = {
     allMessages: "allMessages",
     messageSent: "messageSent",
     messageReceived: "messageReceived",
+    joinedChat: "joinedChat",
+    leftChat: "leftChat",
     userJoined: "userJoined",
     userLeft: "userLeft"
 }
@@ -18,28 +20,30 @@ webSocket.addEventListener("message", (event) => {
     switch(eventData.messageType) {
         case MESSAGE_TYPE.allMessages:
             eventData.messages.forEach(currentElement => {
-                const element = document.createElement("span");
-                element.innerHTML = `<p>${currentElement.timeStamp} - ${currentElement.username}: ${currentElement.message} </p>`;
-
-                chatHistory.appendChild(element);
+                onNewMessageReceived(currentElement.username, currentElement.timeStamp, currentElement.message);
             });
+
+            webSocket.send(JSON.stringify({ messageType: MESSAGE_TYPE.joinedChat }));
+            break;
+        case MESSAGE_TYPE.messageReceived:
+            onNewMessageReceived(eventData.username, eventData.timeStamp, eventData.message);
+            break;
+        case MESSAGE_TYPE.userJoined:
+            if (eventData.username){
+                onUserConnected(eventData.username);
+                console.log(`eventData.username: ${eventData.username}`);
+            }
+            break;
+        case MESSAGE_TYPE.userLeft:
+            onUserDisconnected(eventData.username);
+            break;
     }
 
     console.log(eventData);
 });
 
 chatForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-
-  const messageValue = messageInput.value.trim();
-
-  const element = document.createElement("span");
-  element.innerText = messageValue;
-
-  chatHistory.appendChild(element);
-  messageInput.value = "";
-
-  webSocket.send(JSON.stringify({message: messageValue, timeStamp: Date.now(), messageType: MESSAGE_TYPE.messageSent}));
+    onMessageSent(event);
 });
 
 /**
@@ -51,7 +55,14 @@ chatForm.addEventListener("submit", (event) => {
  * @param {string} username The username of the user who joined the chat
  */
 function onUserConnected(username) {
+    
+    const element = document.createElement("span");
 
+    const formattedDateTime = new Date().toISOString();
+
+    element.innerHTML = `<p>${formattedDateTime} - ${username} has joined the chat.</p>`;
+
+    chatHistory.appendChild(element);
 }
 
 /**
@@ -62,8 +73,14 @@ function onUserConnected(username) {
  * 
  * @param {string} username The username of the user who left the chat
  */
-function onUserDisconnected(username) {
+function onUserDisconnected(username) {    
+    const element = document.createElement("span");
 
+    const formattedDateTime = new Date().toISOString();
+
+    element.innerHTML = `<p>${formattedDateTime} - ${username} has left the chat.</p>`;
+
+    chatHistory.appendChild(element);
 }
 
 /**
@@ -76,8 +93,14 @@ function onUserDisconnected(username) {
  * @param {string} timestamp When the message was sent
  * @param {string} message The message that was sent
  */
-function onNewMessageReceived(username, timestamp, message) {
+function onNewMessageReceived(username, timeStamp, message) {
+    const element = document.createElement("span");
 
+    const formattedDateTime = new Date(timeStamp);
+
+    element.innerHTML = `<p>${formattedDateTime} - ${username}: ${message} </p>`;
+
+    chatHistory.appendChild(element);
 }
 
 /**
@@ -85,14 +108,10 @@ function onNewMessageReceived(username, timestamp, message) {
  * @param {FormDataEvent} event The form submission event containing the message information
  */
 function onMessageSent(event) {
-    //Note: This code might not work, but it's left as a bit of a hint as to what you might want to do when handling 
-    //      new messages. It assumes that user's are sending messages using a <form> with a <button> clicked to
-    //      do the submissions. 
     event.preventDefault();
-    const formData = new FormData(event.target, event.submitter);
-    const inputs = event.target.querySelectorAll("input");
-}
 
-//Note: This code might not work, but it's left as a bit of a hint as to what you might want to do trying to setup 
-//      adding new messages
-//document.getElementById("message-form").addEventListener("submit", onMessageSent);
+    const messageValue = messageInput.value.trim();
+    messageInput.value = "";
+
+    webSocket.send(JSON.stringify({message: messageValue, timeStamp: Date.now(), messageType: MESSAGE_TYPE.messageSent}));
+}

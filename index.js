@@ -31,6 +31,7 @@ const MESSAGE_TYPE = {
     allMessages: "allMessages",
     messageSent: "messageSent",
     messageReceived: "messageReceived",
+    joinedChat: "joinedChat",
     userJoined: "userJoined",
     userLeft: "userLeft"
 }
@@ -63,13 +64,20 @@ let connectedClients = [];
 app.ws('/ws', async (socket, request) => {    
     connectedClients.push(socket);
 
-    if (request.session.user) {
+    const user = request.session.user;
+
+    socket.username = user.username;
+
+    // Load all the messages when a socket is open and a user is logged in
+    if (user) {
         const loggedDateTime = request.session.loggedDateTime
 
-        //const messages = await ChatLogModel.find({timeStamp: { $lt: loggedDateTime }});
+        // Get all the messages after the date and time that the user logged in
+        //const messages = await ChatLogModel.find({timeStamp: { $gt: loggedDateTime }});
+
         const messages = await ChatLogModel.find();
 
-        socket.send(JSON.stringify({messageType: MESSAGE_TYPE.allMessages, messages}));
+        socket.send(JSON.stringify({ messageType: MESSAGE_TYPE.allMessages, messages }));
     }
     
   console.log(
@@ -78,25 +86,33 @@ app.ws('/ws', async (socket, request) => {
   );
     socket.on('message', async (rawMessage) => {
         const parsedMessage = JSON.parse(rawMessage);  
+        const username = request.session.user.username;
 
         switch(parsedMessage.messageType) {
             case MESSAGE_TYPE.messageSent:
                 try {
-                    const username = request.session.user.username;
                     const message = parsedMessage.message;
                     const timeStamp = parsedMessage.timeStamp;
 
                     await ChatLogModel.create({username, message, timeStamp });
+
+                    // Once the message has been saved to the database, we then send it to the connected users
+                    connectedClients.forEach((client) => {
+                        client.send(JSON.stringify({username, message: message, timeStamp: timeStamp, messageType: MESSAGE_TYPE.messageReceived}))
+                    });
                 } catch (error) {
                     console.log(error);
                 }
                 
                 break;
+            case MESSAGE_TYPE.joinedChat:
+                connectedClients.forEach((client) => {
+                    client.send(JSON.stringify({username, messageType: MESSAGE_TYPE.userJoined}));
+                });
+                break;
             default:
                 break;
         }
-        
-        console.log(rawMessage);
     });
 
     socket.on('close', () => {
@@ -105,6 +121,17 @@ app.ws('/ws', async (socket, request) => {
         if (socketIndex !== -1) {
             connectedClients.splice(socketIndex, 1);
         }
+
+        // Tell all remaining clients they left
+        connectedClients.forEach((client) => {
+        if (client !== socket) {
+                client.send(
+                JSON.stringify({
+                    username: socket.username,
+                    messageType: MESSAGE_TYPE.userLeft,
+                }));
+            }
+        });
     });
 });
 
@@ -149,6 +176,7 @@ app.post('/login', async (request, response) => {
 
             // Don't store the password in the session
             request.session.user = { ...userFound, password: null };
+
             return response.redirect("/");
         }
     } catch (error) {
