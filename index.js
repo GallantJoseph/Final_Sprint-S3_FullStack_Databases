@@ -25,9 +25,9 @@ app.use(session({
 // Create the User Schema and the Model
 const userSchema = new mongoose.Schema({
   username: { type: String, required: true, unique: true },
-  dataJoined: { type: Date, required: true },
+  dateJoined: { type: Date, required: true },
+  role: { type: String, required: true },
   banned: { type: Boolean, required: true },
-  dateBanned: { type: Date, required: false },
 });
 
 const UserModel = mongoose.model("user", userSchema);
