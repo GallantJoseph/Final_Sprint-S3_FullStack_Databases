@@ -27,6 +27,14 @@ const USER_ROLE = {
     administrator: "admin"
 }
 
+const MESSAGE_TYPE = {
+    allMessages: "allMessages",
+    messageSent: "messageSent",
+    messageReceived: "messageReceived",
+    userJoined: "userJoined",
+    userLeft: "userLeft"
+}
+
 // Create the User Schema and the Model
 const userSchema = new mongoose.Schema({
   username: { type: String, required: true, unique: true },
@@ -52,14 +60,51 @@ let connectedClients = [];
 //Note: These are (probably) not all the required routes, nor are the ones present all completed.
 //But they are a decent starting point for the routes you'll probably need
 
-app.ws('/ws', (socket, request) => {    
-    socket.on('message', (rawMessage) => {
-        const parsedMessage = JSON.parse(rawMessage);
+app.ws('/ws', async (socket, request) => {    
+    connectedClients.push(socket);
+
+    if (request.session.user) {
+        const loggedDateTime = request.session.loggedDateTime
+
+        //const messages = await ChatLogModel.find({timeStamp: { $lt: loggedDateTime }});
+        const messages = await ChatLogModel.find();
+
+        socket.send(JSON.stringify({messageType: MESSAGE_TYPE.allMessages, messages}));
+    }
+    
+  console.log(
+    `Client connected via websocket, current socket count is: ` +
+      connectedClients.length
+  );
+    socket.on('message', async (rawMessage) => {
+        const parsedMessage = JSON.parse(rawMessage);  
+
+        switch(parsedMessage.messageType) {
+            case MESSAGE_TYPE.messageSent:
+                try {
+                    const username = request.session.user.username;
+                    const message = parsedMessage.message;
+                    const timeStamp = parsedMessage.timeStamp;
+
+                    await ChatLogModel.create({username, message, timeStamp });
+                } catch (error) {
+                    console.log(error);
+                }
+                
+                break;
+            default:
+                break;
+        }
         
+        console.log(rawMessage);
     });
 
     socket.on('close', () => {
-        
+        const socketIndex = connectedClients.indexOf(socket);
+
+        if (socketIndex !== -1) {
+            connectedClients.splice(socketIndex, 1);
+        }
     });
 });
 
@@ -95,7 +140,8 @@ app.post('/login', async (request, response) => {
 
     // Try to log in
     try {
-        const userFound = await UserModel.findOne({ username });
+        let userFound = await UserModel.findOne({ username });
+        userFound = userFound.toObject();
 
         if (userFound && bcrypt.compareSync(password, userFound.password)) {
             // Keep track of when they logged in
