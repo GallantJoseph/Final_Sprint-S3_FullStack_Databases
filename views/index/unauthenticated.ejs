@@ -1,6 +1,8 @@
-<%- include('../partials/header.ejs', {title: "Code Brew Web Chat Login and Registration" }) %>
+<%- include('../partials/header.ejs', {title: "Code Brew Web Chat Login and Registration", user }) %>
         <div class="main-content">
             <h1>Welcome to the Code Brew Web Chat Application!</h1>
+            <a href="/login" class="link-button">Login</a>
+            <a href="/signup" class="link-button">Sign up</a>
         </div>
         <%- include('../partials/footer.ejs') %>
     </body>

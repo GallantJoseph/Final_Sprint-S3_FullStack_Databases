@@ -22,9 +22,15 @@ app.use(session({
     saveUninitialized: true
 }));
 
+const USER_ROLE = {
+    user: "user",
+    administrator: "admin"
+}
+
 // Create the User Schema and the Model
 const userSchema = new mongoose.Schema({
   username: { type: String, required: true, unique: true },
+  password: { type: String, required: true },
   dateJoined: { type: Date, required: true },
   role: { type: String, required: true },
   banned: { type: Boolean, required: true },
@@ -58,27 +64,116 @@ app.ws('/ws', (socket, request) => {
 });
 
 app.get('/', async (request, response) => {
-    response.render('index/unauthenticated');
+    const user = request.session.user;
+    let errorMessage = request.session.errorMessage;
+
+    // If not logged in, redirect to the unauthenticated page
+    // Otherwise, redirect them to their dashboard
+    if (!user) {
+        return response.render('index/unauthenticated', { user, errorMessage });
+    } else {
+        return response.render('index/authenticated', { user, errorMessage });
+    }
 });
 
-app.get('/login', async (request, response) => {
-    response.render('login');
+app.get('/login', (request, response) => {
+    const user = request.session.user;
+    let errorMessage = request.session.errorMessage;
+
+    // If a user is already logged in, redirect to root page
+    if (user) {
+        request.session.errorMessage = "You are currently logged in. Please log out first to log in to a different account.";
+        return response.redirect("/");
+    }
+
+    request.session.errorMessage = null;
+    response.render('login', { user, errorMessage });
 });
 
-app.get('/signup', async (request, response) => {
-    return response.render('signup', {errorMessage: ""});
+app.post('/login', async (request, response) => {
+    const { username, password } = request.body;
+
+    // Try to log in
+    try {
+        const userFound = await UserModel.findOne({ username });
+
+        if (userFound && bcrypt.compareSync(password, userFound.password)) {
+            // Keep track of when they logged in
+            request.session.loggedDateTime = Date.now();
+
+            // Don't store the password in the session
+            request.session.user = { ...userFound, password: null };
+            return response.redirect("/");
+        }
+    } catch (error) {
+        console.log(`Error while logging in: ${error}`);
+        request.session.errorMessage = "An error has occured while attempting to log in. Please try again";
+    }
+
+    request.session.errorMessage = "Invalid credentials. Please try again."
+    return response.redirect("/login");
+});
+
+app.get('/signup', (request, response) => {
+    const user = request.session.user;
+    let errorMessage = request.session.errorMessage;
+
+    // If the user is logged in, redirect them to the home page and display a message.
+    // Otherwise, allow them to sign up.
+    if (user) {
+        request.session.errorMessage = "You are currently logged in. Please log out first to sign up for a new account.";
+        return response.redirect("/");
+    }
+
+    request.session.errorMessage = null;
+    response.render("signup", { user, errorMessage });
+});
+
+app.post('/signup', async (request, response) => {
+    const { username, password } = request.body;
+
+  // Check if the username is already taken
+  if(await UserModel.findOne({username}, {})){
+        request.session.errorMessage = "Username already taken. Please choose a different one.";
+        return response.redirect("/signup");
+  }
+
+  // Hash the password and get the current date and time for the date joined
+  const passwordHash = await bcrypt.hash(password, 10);
+  const dateJoined = Date.now();
+
+  // Register the user
+  try {
+    UserModel.create({ username, password: passwordHash, dateJoined, role: USER_ROLE.user, banned: false })
+
+    return response.redirect('/login');
+  } catch (error) {
+    console.log(`Error while creating the account: ${error}`)
+    request.session.errorMessage = "Error while creating the account. Please, try again.";
+
+    return response.redirect("/signup");
+  }
 });
 
 app.get('/dashboard', async (request, response) => {
-    return response.render('index/authenticated');
+    // The '/' route redirects the user to the dashboard if they are logged in
+    // or allows them to sign up or log in if they are not
+    response.redirect('/');
 });
 
 app.get('/profile', async (request, response) => {
-    return response.render('index/profile');
+    const user = request.session.user;
+    let errorMessage = request.session.errorMessage;
+
+    request.session.errorMessage = null;
+
+    return response.render('index/profile', { user, errorMessage });
 });
 
 app.post('/logout', (request, response) => {
-
+    request.session.destroy((error) => {
+        response.redirect('/')
+    });
 });
 
 mongoose.connect(MONGO_URI)
