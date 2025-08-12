@@ -1,8 +1,45 @@
+const chatForm = document.querySelector("#chat-form");
+const chatHistory = document.querySelector("#chat-history");
+const messageInput = document.querySelector("#message-textbox");
+
 const webSocket = new WebSocket("ws://localhost:3000/ws");
+
+const MESSAGE_TYPE = {
+    allMessages: "allMessages",
+    messageSent: "messageSent",
+    messageReceived: "messageReceived",
+    userJoined: "userJoined",
+    userLeft: "userLeft"
+}
 
 webSocket.addEventListener("message", (event) => {
     const eventData = JSON.parse(event.data);
 
+    switch(eventData.messageType) {
+        case MESSAGE_TYPE.allMessages:
+            eventData.messages.forEach(currentElement => {
+                const element = document.createElement("span");
+                element.innerHTML = `<p>${currentElement.timeStamp} - ${currentElement.username}: ${currentElement.message} </p>`;
+
+                chatHistory.appendChild(element);
+            });
+    }
+
+    console.log(eventData);
+});
+
+chatForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const messageValue = messageInput.value.trim();
+
+  const element = document.createElement("span");
+  element.innerText = messageValue;
+
+  chatHistory.appendChild(element);
+  messageInput.value = "";
+
+  webSocket.send(JSON.stringify({message: messageValue, timeStamp: Date.now(), messageType: MESSAGE_TYPE.messageSent}));
 });
 
 /**
@@ -58,4 +95,4 @@ function onMessageSent(event) {
 
 //Note: This code might not work, but it's left as a bit of a hint as to what you might want to do trying to setup 
 //      adding new messages
-document.getElementById("message-form").addEventListener("submit", onMessageSent);
+//document.getElementById("message-form").addEventListener("submit", onMessageSent);
