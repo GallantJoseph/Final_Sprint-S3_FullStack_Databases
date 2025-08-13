@@ -1,7 +1,19 @@
-<%- include('../partials/header.ejs', {title: "Code Brew Web Chat Application"}) %>
-        <div class="main-content">
-            <h1>Live Chat</h1>
-            <div class="chat-widget"></div>
+<%- include('../partials/header.ejs', {title: "Code Brew Web Chat Application", user }) %>
+            <div class="main-content">
+                <h1>Live Chat</h1>
+                <div id="chat-widget">
+                    <div id="chat-history">
+                        
+                    </div>
+                    <form name="chat-form" id="chat-form">
+                        <div class="form-input-container">
+                        <label for="message-textbox">Message:</label>
+                        <input type="text" name="message-textbox" id="message-textbox" />
+                        <button type = "submit" name="send-button" id="send-button">Send</button>
+                        </div>
+                    </form>
+                </div>                
+            </div>
         </div>
         <script src="/frontend.js" type="application/javascript"></script>
         <%- include('../partials/footer.ejs') %>
