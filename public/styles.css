@@ -1,4 +1,5 @@
 body {
+  /* Light mode gradient */
   background: linear-gradient(135deg, #dceefe 0%, #f5f8fc 100%);
   color: #1a2e4a; /* dark text */
   height: 100%;
@@ -7,24 +8,33 @@ body {
   font-family: "Lato", sans-serif;
   display: flex;
   flex-direction: column;
+  min-height: 100vh; /* Ensure footer stays at bottom */
 }
 
-/* Keep flex displays */
-body .main-content,
+/* Flex displays */
+.main-content,
 body header {
   display: flex !important;
+  flex-direction: column;
 }
 
-#main-navigation,
-#footer-section {
+#main-navigation {
   padding-top: 80px;
   width: 50%;
   margin: auto;
 }
 
+#footer-section {
+  height: 60px;
+  background-color: #a59d9d; /* light gray footer */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 #footer-section p {
-  text-align: center;
   color: #4a4a4a;
+  margin: 0;
 }
 
 #main-navigation ul {
@@ -37,25 +47,29 @@ body header {
 
 /* Navigation links and buttons */
 #main-navigation a,
-.link-button {
+.link-button,
+#send-button {
   color: #1a2e4a;
-  background-color: white;
-  padding: 16px;
+  background-color: rgb(211, 211, 211);
+  padding: 12px;
   font-size: 1.5rem;
   text-decoration: none;
   border-radius: 12px;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15); /* soft shadow below */
+  transition: background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
   border: none;
   cursor: pointer;
 }
 
 #main-navigation a:hover,
-.link-button:hover {
+.link-button:hover,
+#send-button:hover {
   color: white;
   background-color: navy;
+  box-shadow: 0 6px 10px rgba(0, 0, 0, 0.2); /* slightly stronger shadow on hover */
 }
 
-/* Logout button */
+/* Red logout button */
 #logout-button {
   color: white;
   background-color: lightcoral;
@@ -76,6 +90,12 @@ body header {
   margin-bottom: 20px;
 }
 
+#send-button {
+  margin: 0;
+  align-self: center;
+  cursor: pointer;
+}
+
 .main-content {
   display: flex;
   justify-content: center;
@@ -84,7 +104,7 @@ body header {
   flex-direction: column;
 }
 
-/* Title */
+/* Titles */
 .main-content h1 {
   font-size: 50px;
   color: #1a2e4a;
@@ -114,11 +134,12 @@ body header {
 .main-content form .form-input-container {
   display: flex;
   align-items: center;
+  gap: 8px;
   margin-bottom: 10px;
 }
 
-.main-content form label {
-  margin-right: 5px;
+.form-input-container label {
+  margin: 0;
   color: #1a2e4a;
   font-size: 1.1rem;
   font-weight: 600;
@@ -142,26 +163,6 @@ body header {
   outline: none;
   background-color: #f0f4ff;
   color: #1a2e4a;
-}
-
-/* Buttons */
-.main-content button {
-  border: none;
-  background-color: #5d8efb;
-  padding: 10px 18px;
-  border-radius: 8px;
-  cursor: pointer;
-  color: white;
-  font-weight: 600;
-  font-size: 16px;
-  transition: background-color 0.3s ease;
-  margin-top: 20px;
-  width: fit-content;
-  min-width: 100px;
-}
-
-.main-content button:hover {
-  background-color: #3b6de0;
 }
 
 /* Button container */
@@ -193,7 +194,6 @@ body header {
   background-color: #3b6de0;
 }
 
-/* Login button */
 #login-button {
   background-color: #5d8efb;
   color: white;
@@ -210,7 +210,6 @@ body header {
   background-color: #3b6de0;
 }
 
-/* Go Back button */
 .go-back-button {
   background-color: #5d8efb;
   color: white;
@@ -276,24 +275,6 @@ body header {
   border-color: #5d8efb;
   outline: none;
   background-color: #f0f4ff;
-}
-
-#send-button {
-  background-color: #5d8efb;
-  border: none;
-  color: white;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 15px;
-  cursor: pointer;
-  margin-top: 20px;
-  transition: background-color 0.3s ease;
-  min-width: 100px;
-}
-
-#send-button:hover {
-  background-color: #3b6de0;
 }
 
 .system-message {
