@@ -68,9 +68,9 @@ chatForm.addEventListener("submit", (event) => {
 function onUserConnected(username) {
   const element = document.createElement("span");
 
-  const formattedDateTime = new Date().toISOString();
+  const formattedDateTime = formatDateTime(new Date());
 
-  element.innerHTML = `<p>${formattedDateTime} - ${username} has joined the chat.</p>`;
+  element.innerHTML = `<p class="system-message">${formattedDateTime} - <span class="username">${username}</span> has joined the chat.</p>`;
 
   chatHistory.appendChild(element);
 }
@@ -86,9 +86,9 @@ function onUserConnected(username) {
 function onUserDisconnected(username) {
   const element = document.createElement("span");
 
-  const formattedDateTime = new Date().toISOString();
+  const formattedDateTime = formatDateTime(new Date(timeStamp));
 
-  element.innerHTML = `<p>${formattedDateTime} - ${username} has left the chat.</p>`;
+  element.innerHTML = `<p>${formattedDateTime} - <span class="username">${username}</span> has left the chat.</p>`;
 
   chatHistory.appendChild(element);
 }
@@ -106,11 +106,13 @@ function onUserDisconnected(username) {
 function onNewMessageReceived(username, timeStamp, message) {
   const element = document.createElement("span");
 
-  const formattedDateTime = new Date(timeStamp);
+  const formattedDateTime = formatDateTime(new Date(timeStamp));
 
-  element.innerHTML = `<p>${formattedDateTime} - ${username}: ${message} </p>`;
+  element.innerHTML = `<p  class="chat-message">${formattedDateTime} - <span class="username">${username}:</span> ${message} </p>`;
 
   chatHistory.appendChild(element);
+  // Scroll to bottom so newest message is visible
+  chatHistory.scrollTop = chatHistory.scrollHeight;
 }
 
 /**
@@ -130,4 +132,15 @@ function onMessageSent(event) {
       messageType: MESSAGE_TYPE.messageSent,
     })
   );
+}
+
+function formatDateTime(date) {
+  let hours = date.getHours();
+  const ampm = hours >= 12 ? "PM" : "AM";
+  hours = hours % 12;
+  if (hours === 0) hours = 12; // midnight or noon
+
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+
+  return `${hours}:${minutes} ${ampm}`;
 }
