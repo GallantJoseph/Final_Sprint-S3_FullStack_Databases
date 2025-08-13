@@ -2,105 +2,117 @@ const chatForm = document.querySelector("#chat-form");
 const chatHistory = document.querySelector("#chat-history");
 const messageInput = document.querySelector("#message-textbox");
 
-const webSocket = new WebSocket("ws://localhost:3000/ws");
+// const webSocket = new WebSocket("ws://localhost:3000/ws");
+const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+const webSocketUrl = `${protocol}://${window.location.host}/ws`;
+const webSocket = new WebSocket(webSocketUrl);
 
 const MESSAGE_TYPE = {
-    allMessages: "allMessages",
-    messageSent: "messageSent",
-    messageReceived: "messageReceived",
-    joinedChat: "joinedChat",
-    leftChat: "leftChat",
-    userJoined: "userJoined",
-    userLeft: "userLeft"
-}
+  allMessages: "allMessages",
+  messageSent: "messageSent",
+  messageReceived: "messageReceived",
+  joinedChat: "joinedChat",
+  leftChat: "leftChat",
+  userJoined: "userJoined",
+  userLeft: "userLeft",
+};
 
 webSocket.addEventListener("message", (event) => {
-    const eventData = JSON.parse(event.data);
+  const eventData = JSON.parse(event.data);
 
-    switch(eventData.messageType) {
-        case MESSAGE_TYPE.allMessages:
-            eventData.messages.forEach(currentElement => {
-                onNewMessageReceived(currentElement.username, currentElement.timeStamp, currentElement.message);
-            });
+  switch (eventData.messageType) {
+    case MESSAGE_TYPE.allMessages:
+      eventData.messages.forEach((currentElement) => {
+        onNewMessageReceived(
+          currentElement.username,
+          currentElement.timeStamp,
+          currentElement.message
+        );
+      });
 
-            webSocket.send(JSON.stringify({ messageType: MESSAGE_TYPE.joinedChat }));
-            break;
-        case MESSAGE_TYPE.messageReceived:
-            onNewMessageReceived(eventData.username, eventData.timeStamp, eventData.message);
-            break;
-        case MESSAGE_TYPE.userJoined:
-            if (eventData.username){
-                onUserConnected(eventData.username);
-                console.log(`eventData.username: ${eventData.username}`);
-            }
-            break;
-        case MESSAGE_TYPE.userLeft:
-            onUserDisconnected(eventData.username);
-            break;
-    }
+      webSocket.send(JSON.stringify({ messageType: MESSAGE_TYPE.joinedChat }));
+      break;
+    case MESSAGE_TYPE.messageReceived:
+      onNewMessageReceived(
+        eventData.username,
+        eventData.timeStamp,
+        eventData.message
+      );
+      break;
+    case MESSAGE_TYPE.userJoined:
+      if (eventData.username) {
+        onUserConnected(eventData.username);
+        console.log(`eventData.username: ${eventData.username}`);
+      }
+      break;
+    case MESSAGE_TYPE.userLeft:
+      onUserDisconnected(eventData.username);
+      break;
+  }
 
-    console.log(eventData);
+  console.log(eventData);
 });
 
 chatForm.addEventListener("submit", (event) => {
-    onMessageSent(event);
+  onMessageSent(event);
 });
 
 /**
  * Handles updating the chat user list when a new user connects
- * 
- * This function isn't necessary and should be deleted if unused. But it's left as a hint to how you might want 
+ *
+ * This function isn't necessary and should be deleted if unused. But it's left as a hint to how you might want
  * to handle users connecting
- * 
+ *
  * @param {string} username The username of the user who joined the chat
  */
 function onUserConnected(username) {
-    
-    const element = document.createElement("span");
+  const element = document.createElement("span");
 
-    const formattedDateTime = new Date().toISOString();
+  const formattedDateTime = formatDateTime(new Date());
 
-    element.innerHTML = `<p>${formattedDateTime} - ${username} has joined the chat.</p>`;
+  element.innerHTML = `<p class="system-message">${formattedDateTime} - <span class="username">${username}</span> has joined the chat.</p>`;
 
-    chatHistory.appendChild(element);
+  chatHistory.appendChild(element);
 }
 
 /**
  * Handles updating the chat list when a user disconnects from the chat
- * 
- * This function isn't necessary and should be deleted if unused. But it's left as a hint to how you might want 
+ *
+ * This function isn't necessary and should be deleted if unused. But it's left as a hint to how you might want
  * to handle users disconnecting
- * 
+ *
  * @param {string} username The username of the user who left the chat
  */
-function onUserDisconnected(username) {    
-    const element = document.createElement("span");
+function onUserDisconnected(username) {
+  const element = document.createElement("span");
 
-    const formattedDateTime = new Date().toISOString();
+  const formattedDateTime = formatDateTime(new Date(timeStamp));
 
-    element.innerHTML = `<p>${formattedDateTime} - ${username} has left the chat.</p>`;
+  element.innerHTML = `<p>${formattedDateTime} - <span class="username">${username}</span> has left the chat.</p>`;
 
-    chatHistory.appendChild(element);
+  chatHistory.appendChild(element);
 }
 
 /**
  * Handles updating the chat when a new message is received
- * 
- * This function isn't necessary and should be deleted if unused. But it's left as a hint to how you might want 
+ *
+ * This function isn't necessary and should be deleted if unused. But it's left as a hint to how you might want
  * to handle new messages arriving
- * 
+ *
  * @param {string} username The username of the user who sent the message
  * @param {string} timestamp When the message was sent
  * @param {string} message The message that was sent
  */
 function onNewMessageReceived(username, timeStamp, message) {
-    const element = document.createElement("span");
+  const element = document.createElement("span");
 
-    const formattedDateTime = new Date(timeStamp);
+  const formattedDateTime = formatDateTime(new Date(timeStamp));
 
-    element.innerHTML = `<p>${formattedDateTime} - ${username}: ${message} </p>`;
+  element.innerHTML = `<p  class="chat-message">${formattedDateTime} - <span class="username">${username}:</span> ${message} </p>`;
 
-    chatHistory.appendChild(element);
+  chatHistory.appendChild(element);
+  // Scroll to bottom so newest message is visible
+  chatHistory.scrollTop = chatHistory.scrollHeight;
 }
 
 /**
@@ -108,10 +120,27 @@ function onNewMessageReceived(username, timeStamp, message) {
  * @param {FormDataEvent} event The form submission event containing the message information
  */
 function onMessageSent(event) {
-    event.preventDefault();
+  event.preventDefault();
 
-    const messageValue = messageInput.value.trim();
-    messageInput.value = "";
+  const messageValue = messageInput.value.trim();
+  messageInput.value = "";
 
-    webSocket.send(JSON.stringify({message: messageValue, timeStamp: Date.now(), messageType: MESSAGE_TYPE.messageSent}));
+  webSocket.send(
+    JSON.stringify({
+      message: messageValue,
+      timeStamp: Date.now(),
+      messageType: MESSAGE_TYPE.messageSent,
+    })
+  );
+}
+
+function formatDateTime(date) {
+  let hours = date.getHours();
+  const ampm = hours >= 12 ? "PM" : "AM";
+  hours = hours % 12;
+  if (hours === 0) hours = 12; // midnight or noon
+
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+
+  return `${hours}:${minutes} ${ampm}`;
 }
