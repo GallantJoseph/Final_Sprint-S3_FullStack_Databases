@@ -237,9 +237,14 @@ app.get("/dashboard", async (request, response) => {
 
 app.get("/profile", async (request, response) => {
 	const user = request.session.user;
-	let errorMessage = request.session.errorMessage;
+	const errorMessage = request.session.errorMessage;
 
 	request.session.errorMessage = null;
+
+    // If no user is logged in, redirect to home page
+    if (!user) {
+        return response.redirect('/');
+    }
 
 	return response.render("index/profile", { user, errorMessage });
 });
@@ -253,16 +258,31 @@ app.post("/logout", (request, response) => {
 app.get("/admin", async (request, response) => {
 	const user = request.session.user;
 	const errorMessage = request.session.errorMessage;
+
+    // If no user is logged in, redirect to home page
+    if (!user) {
+        return response.redirect('/');
+    }
+
 	const isAdmin = user.role == "admin";
 
 	if (!isAdmin) {
-		request.session.errorMessage = "You do not have access to this page as you are not an admin.";
+		request.session.errorMessage = "You do not have access to the Admin Dashboard, as you are not an admin.";
 		return response.redirect("/");
 	}
 
-	const allUsers = await UserModel.find({}, { password: 0, __v: 0 });
+    try {
+        const allUsers = await UserModel.find({}, { password: 0, __v: 0 });
 
-	return response.render("index/admin", { user: user, errorMessage: errorMessage, allUsers: allUsers });
+        // Reset the error message and render the Admin Dashboard page
+        request.session.errorMessage = null;
+        return response.render("index/admin", { user, errorMessage, allUsers });
+    } catch (error) {
+        console.log(`Error while retrieving the list of users: ${error}`)
+        request.session.errorMessage = "Error while retrieving the list of users."
+    }
+
+	return response.redirect('/');
 });
 
 mongoose
