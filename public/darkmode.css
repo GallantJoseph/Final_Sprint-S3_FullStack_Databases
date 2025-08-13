@@ -308,3 +308,47 @@ body header {
   font-style: italic;
   box-shadow: 1px 1px 5px rgba(0, 0, 0, 0.5);
 }
+
+.user-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #ccc;
+}
+
+/* Push the button to the right */
+.user-action-form {
+  width: 100px;
+  margin-left: auto; /* this creates space between username and button */
+}
+
+/* Username display */
+.username {
+  font-weight: bold;
+}
+
+/* Ban button styling */
+.ban-button {
+  background-color: #e74c3c;
+  color: white;
+  border: none;
+  padding: 5px 10px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+/* Unban button styling */
+.unban-button {
+  background-color: #2ecc71;
+  color: white;
+  border: none;
+  padding: 5px 10px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.ban-button:hover,
+.unban-button:hover {
+  opacity: 0.9;
+}
