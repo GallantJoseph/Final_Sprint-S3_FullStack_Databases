@@ -1,0 +1,14 @@
+<%- include('../partials/header.ejs', {title: "Code Brew Web Chat Application", user }) %>
+        <div class="main-content">
+            <h1>Admin Dashboard</h1>
+            <div class="users_display">
+                <ul>
+                    <% allUsers.forEach((signedUser) => { %>
+                        <li><%= signedUser.username %> <button onclick="confirm('Are you sure you want to ban user <%=signedUser.username%>?')">x</button></li>
+                    <% }); %>
+                </ul>
+            </div>
+        </div>
+        <%- include('../partials/footer.ejs') %>
+    </body>
+</html>
