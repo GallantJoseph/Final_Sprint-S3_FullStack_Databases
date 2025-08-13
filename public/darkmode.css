@@ -11,21 +11,36 @@ body {
 }
 
 /* Keep your flex displays */
-body .main-content,
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.main-content,
 body header {
   display: flex !important;
+  flex-direction: column;
 }
 
-#main-navigation,
-#footer-section {
+#main-navigation {
   padding-top: 80px;
   width: 50%;
   margin: auto;
 }
 
+#footer-section {
+  height: 60px;
+  background-color: black;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+}
+
 #footer-section p {
-  text-align: center;
-  color: #8b949e; /* slightly muted text for footer */
+  color: #a7aeb7;
+  margin: 0;
 }
 
 #main-navigation ul {
@@ -38,22 +53,26 @@ body header {
 
 /* Navigation links and buttons - purplish background & light text */
 #main-navigation a,
-.link-button {
+.link-button,
+#send-button {
   color: #f0f6fc; /* light text */
   background-color: #6f42c1; /* purplish background */
-  padding: 16px;
+  padding: 12px;
   font-size: 1.5rem;
   text-decoration: none;
   border-radius: 12px;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  box-shadow: 0 4px 6px rgba(172, 172, 172, 0.484); /* soft shadow below */
+  transition: background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
   border: none;
   cursor: pointer;
 }
 
 #main-navigation a:hover,
-.link-button:hover {
+.link-button:hover,
+#send-button:hover {
   color: #f0f6fc;
   background-color: #4b2a7f; /* darker purple hover */
+  box-shadow: 0 6px 10px rgba(233, 233, 233, 0.608); /* slightly stronger shadow on hover */
 }
 
 /* Red logout button */
@@ -75,6 +94,12 @@ body header {
 .link-button {
   margin-top: 20px;
   margin-bottom: 20px;
+}
+
+#send-button {
+  margin: 0;
+  align-self: center;
+  cursor: pointer;
 }
 
 .main-content {
@@ -115,9 +140,23 @@ body header {
 .main-content form .form-input-container {
   display: flex;
   align-items: center;
+  gap: 8px;
   margin-bottom: 10px;
 }
+.form-input-container label {
+  margin: 0; /* Remove any extra spacing browsers add */
+}
 
+.form-input-container input {
+  padding: 6px;
+  font-size: 1rem;
+}
+
+.form-input-container button {
+  padding: 6px 12px;
+  font-size: 1rem;
+  cursor: pointer;
+}
 .main-content form label {
   margin-right: 5px;
   color: #c9d1d9;
@@ -143,26 +182,6 @@ body header {
   outline: none;
   background-color: #2a3751;
   color: #f0f6fc;
-}
-
-/* Buttons  */
-.main-content button {
-  border: none;
-  background-color: #5830a3; /* purple */
-  padding: 10px 18px;
-  border-radius: 8px;
-  cursor: pointer;
-  color: #f0f6fc;
-  font-weight: 600;
-  font-size: 16px;
-  transition: background-color 0.3s ease;
-  margin-top: 20px;
-  width: fit-content;
-  min-width: 100px;
-}
-
-.main-content button:hover {
-  background-color: #3d1e77; /* purple */
 }
 
 /* Button container for login/signup side-by-side */
@@ -278,24 +297,6 @@ body header {
   outline: none;
   background-color: #161b22;
   color: #c9d1d9;
-}
-
-#send-button {
-  background-color: #5830a3; /* purple */
-  border: none;
-  color: #f0f6fc;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 15px;
-  cursor: pointer;
-  margin-top: 20px;
-  transition: background-color 0.3s ease;
-  min-width: 100px;
-}
-
-#send-button:hover {
-    background-color: #4b2a7f; /* darker purple */
 }
 
 .system-message {
