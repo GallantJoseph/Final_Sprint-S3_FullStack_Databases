@@ -86,9 +86,9 @@ function onUserConnected(username) {
 function onUserDisconnected(username) {
   const element = document.createElement("span");
 
-  const formattedDateTime = formatDateTime(new Date(timeStamp));
+  const formattedDateTime = formatDateTime(new Date());
 
-  element.innerHTML = `<p>${formattedDateTime} - <span class="username">${username}</span> has left the chat.</p>`;
+  element.innerHTML = `<p class = "system-message">${formattedDateTime} - <span class="username">${username}</span> has left the chat.</p>`;
 
   chatHistory.appendChild(element);
 }
