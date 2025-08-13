@@ -1,57 +1,59 @@
-const express = require('express');
-const expressWs = require('express-ws');
-const path = require('path');
-const mongoose = require('mongoose');
-const session = require('express-session');
-const bcrypt = require('bcrypt');
+const express = require("express");
+const expressWs = require("express-ws");
+const path = require("path");
+const mongoose = require("mongoose");
+const session = require("express-session");
+const bcrypt = require("bcrypt");
 
 const PORT = 3000;
 //TODO: Replace with the URI pointing to your own MongoDB setup
-const MONGO_URI = 'mongodb://localhost:27017/realtime_chat';
+const MONGO_URI = "mongodb://0.0.0.0:27017/realtime_chat";
 const app = express();
 expressWs(app);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, 'public')));
-app.set('views', path.join(__dirname, 'views'));
-app.set('view engine', 'ejs');
-app.use(session({
-    secret: 'chat-app-secret',
-    resave: false,
-    saveUninitialized: true
-}));
+app.use(express.static(path.join(__dirname, "public")));
+app.set("views", path.join(__dirname, "views"));
+app.set("view engine", "ejs");
+app.use(
+	session({
+		secret: "chat-app-secret",
+		resave: false,
+		saveUninitialized: true,
+	})
+);
 
 const USER_ROLE = {
-    user: "user",
-    administrator: "admin"
-}
+	user: "user",
+	administrator: "admin",
+};
 
 const MESSAGE_TYPE = {
-    allMessages: "allMessages",
-    messageSent: "messageSent",
-    messageReceived: "messageReceived",
-    joinedChat: "joinedChat",
-    userJoined: "userJoined",
-    userLeft: "userLeft"
-}
+	allMessages: "allMessages",
+	messageSent: "messageSent",
+	messageReceived: "messageReceived",
+	joinedChat: "joinedChat",
+	userJoined: "userJoined",
+	userLeft: "userLeft",
+};
 
 // Create the User Schema and the Model
 const userSchema = new mongoose.Schema({
-  username: { type: String, required: true, unique: true },
-  password: { type: String, required: true },
-  dateJoined: { type: Date, required: true },
-  role: { type: String, required: true },
-  banned: { type: Boolean, required: true },
+	username: { type: String, required: true, unique: true },
+	password: { type: String, required: true },
+	dateJoined: { type: Date, required: true },
+	role: { type: String, required: true },
+	banned: { type: Boolean, required: true },
 });
 
 const UserModel = mongoose.model("user", userSchema);
 
 // Create the Chat Log Schema and the Model
 const chatLogSchema = new mongoose.Schema({
-  username: { type: String, required: true},
-  message: { type: String, required: true },
-  timeStamp: { type: Date, required: true },
+	username: { type: String, required: true },
+	message: { type: String, required: true },
+	timeStamp: { type: Date, required: true },
 });
 
 const ChatLogModel = mongoose.model("chat_log", chatLogSchema);
@@ -61,197 +63,229 @@ let connectedClients = [];
 //Note: These are (probably) not all the required routes, nor are the ones present all completed.
 //But they are a decent starting point for the routes you'll probably need
 
-app.ws('/ws', async (socket, request) => {    
-    connectedClients.push(socket);
+app.ws("/ws", async (socket, request) => {
+	connectedClients.push(socket);
 
-    const user = request.session.user;
+	const user = request.session.user;
 
-    socket.username = user.username;
+	socket.username = user.username;
 
-    // Load all the messages when a socket is open and a user is logged in
-    if (user) {
-        const loggedDateTime = request.session.loggedDateTime
+	// Load all the messages when a socket is open and a user is logged in
+	if (user) {
+		const loggedDateTime = request.session.loggedDateTime;
 
-        // Get all the messages after the date and time that the user logged in
-        //const messages = await ChatLogModel.find({timeStamp: { $gt: loggedDateTime }});
+		// Get all the messages after the date and time that the user logged in
+		//const messages = await ChatLogModel.find({timeStamp: { $gt: loggedDateTime }});
 
-        const messages = await ChatLogModel.find();
+		const messages = await ChatLogModel.find();
 
-        socket.send(JSON.stringify({ messageType: MESSAGE_TYPE.allMessages, messages }));
-    }
-    
-  console.log(
-    `Client connected via websocket, current socket count is: ` +
-      connectedClients.length
-  );
-    socket.on('message', async (rawMessage) => {
-        const parsedMessage = JSON.parse(rawMessage);  
-        const username = request.session.user.username;
+		socket.send(JSON.stringify({ messageType: MESSAGE_TYPE.allMessages, messages }));
+	}
 
-        switch(parsedMessage.messageType) {
-            case MESSAGE_TYPE.messageSent:
-                try {
-                    const message = parsedMessage.message;
-                    const timeStamp = parsedMessage.timeStamp;
+	console.log(`Client connected via websocket, current socket count is: ` + connectedClients.length);
+	socket.on("message", async (rawMessage) => {
+		const parsedMessage = JSON.parse(rawMessage);
+		const username = request.session.user.username;
 
-                    await ChatLogModel.create({username, message, timeStamp });
+		switch (parsedMessage.messageType) {
+			case MESSAGE_TYPE.messageSent:
+				try {
+					const message = parsedMessage.message;
+					const timeStamp = parsedMessage.timeStamp;
 
-                    // Once the message has been saved to the database, we then send it to the connected users
-                    connectedClients.forEach((client) => {
-                        client.send(JSON.stringify({username, message: message, timeStamp: timeStamp, messageType: MESSAGE_TYPE.messageReceived}))
-                    });
-                } catch (error) {
-                    console.log(error);
-                }
-                
-                break;
-            case MESSAGE_TYPE.joinedChat:
-                connectedClients.forEach((client) => {
-                    client.send(JSON.stringify({username, messageType: MESSAGE_TYPE.userJoined}));
-                });
-                break;
-            default:
-                break;
-        }
-    });
+					await ChatLogModel.create({ username, message, timeStamp });
 
-    socket.on('close', () => {
-        const socketIndex = connectedClients.indexOf(socket);
+					// Once the message has been saved to the database, we then send it to the connected users
+					connectedClients.forEach((client) => {
+						client.send(JSON.stringify({ username, message: message, timeStamp: timeStamp, messageType: MESSAGE_TYPE.messageReceived }));
+					});
+				} catch (error) {
+					console.log(error);
+				}
 
-        if (socketIndex !== -1) {
-            connectedClients.splice(socketIndex, 1);
-        }
+				break;
+			case MESSAGE_TYPE.joinedChat:
+				connectedClients.forEach((client) => {
+					client.send(JSON.stringify({ username, messageType: MESSAGE_TYPE.userJoined }));
+				});
+				break;
+			default:
+				break;
+		}
+	});
 
-        // Tell all remaining clients they left
-        connectedClients.forEach((client) => {
-        if (client !== socket) {
-                client.send(
-                JSON.stringify({
-                    username: socket.username,
-                    messageType: MESSAGE_TYPE.userLeft,
-                }));
-            }
-        });
-    });
+	socket.on("close", () => {
+		const socketIndex = connectedClients.indexOf(socket);
+
+		if (socketIndex !== -1) {
+			connectedClients.splice(socketIndex, 1);
+		}
+
+		// Tell all remaining clients they left
+		connectedClients.forEach((client) => {
+			if (client !== socket) {
+				client.send(
+					JSON.stringify({
+						username: socket.username,
+						messageType: MESSAGE_TYPE.userLeft,
+					})
+				);
+			}
+		});
+	});
 });
 
-app.get('/', async (request, response) => {
-    const user = request.session.user;
-    let errorMessage = request.session.errorMessage;
+app.get("/", async (request, response) => {
+	const user = request.session.user;
+	let errorMessage = request.session.errorMessage;
 
-    // If not logged in, redirect to the unauthenticated page
-    // Otherwise, redirect them to their dashboard
+	// If not logged in, redirect to the unauthenticated page
+	// Otherwise, redirect them to their dashboard
+	if (!user) {
+		return response.render("index/unauthenticated", { user, errorMessage });
+	} else {
+		return response.render("index/authenticated", { user, errorMessage });
+	}
+});
+
+app.get("/login", (request, response) => {
+	const user = request.session.user;
+	let errorMessage = request.session.errorMessage;
+
+	// If a user is already logged in, redirect to root page
+	if (user) {
+		request.session.errorMessage = "You are currently logged in. Please log out first to log in to a different account.";
+		return response.redirect("/");
+	}
+
+	request.session.errorMessage = null;
+	response.render("login", { user, errorMessage });
+});
+
+app.post("/login", async (request, response) => {
+	const { username, password } = request.body;
+
+	// Try to log in
+	try {
+		let userFound = await UserModel.findOne({ username });
+		userFound = userFound.toObject();
+
+		if (userFound && bcrypt.compareSync(password, userFound.password)) {
+			// Keep track of when they logged in
+			request.session.loggedDateTime = Date.now();
+
+			// Don't store the password in the session
+			request.session.user = { ...userFound, password: null };
+
+			return response.redirect("/");
+		}
+	} catch (error) {
+		console.log(`Error while logging in: ${error}`);
+		request.session.errorMessage = "An error has occured while attempting to log in. Please try again";
+	}
+
+	request.session.errorMessage = "Invalid credentials. Please try again.";
+	return response.redirect("/login");
+});
+
+app.get("/signup", (request, response) => {
+	const user = request.session.user;
+	let errorMessage = request.session.errorMessage;
+
+	// If the user is logged in, redirect them to the home page and display a message.
+	// Otherwise, allow them to sign up.
+	if (user) {
+		request.session.errorMessage = "You are currently logged in. Please log out first to sign up for a new account.";
+		return response.redirect("/");
+	}
+
+	request.session.errorMessage = null;
+	response.render("signup", { user, errorMessage });
+});
+
+app.post("/signup", async (request, response) => {
+	const { username, password } = request.body;
+
+	// Check if the username is already taken
+	if (await UserModel.findOne({ username }, {})) {
+		request.session.errorMessage = "Username already taken. Please choose a different one.";
+		return response.redirect("/signup");
+	}
+
+	// Hash the password and get the current date and time for the date joined
+	const passwordHash = await bcrypt.hash(password, 10);
+	const dateJoined = Date.now();
+
+	// Register the user
+	try {
+		UserModel.create({ username, password: passwordHash, dateJoined, role: USER_ROLE.user, banned: false });
+
+		return response.redirect("/login");
+	} catch (error) {
+		console.log(`Error while creating the account: ${error}`);
+		request.session.errorMessage = "Error while creating the account. Please, try again.";
+
+		return response.redirect("/signup");
+	}
+});
+
+app.get("/dashboard", async (request, response) => {
+	// The '/' route redirects the user to the dashboard if they are logged in
+	// or allows them to sign up or log in if they are not
+	response.redirect("/");
+});
+
+app.get("/profile", async (request, response) => {
+	const user = request.session.user;
+	const errorMessage = request.session.errorMessage;
+
+	request.session.errorMessage = null;
+
+    // If no user is logged in, redirect to home page
     if (!user) {
-        return response.render('index/unauthenticated', { user, errorMessage });
-    } else {
-        return response.render('index/authenticated', { user, errorMessage });
-    }
-});
-
-app.get('/login', (request, response) => {
-    const user = request.session.user;
-    let errorMessage = request.session.errorMessage;
-
-    // If a user is already logged in, redirect to root page
-    if (user) {
-        request.session.errorMessage = "You are currently logged in. Please log out first to log in to a different account.";
-        return response.redirect("/");
+        return response.redirect('/');
     }
 
-    request.session.errorMessage = null;
-    response.render('login', { user, errorMessage });
+	return response.render("index/profile", { user, errorMessage });
 });
 
-app.post('/login', async (request, response) => {
-    const { username, password } = request.body;
+app.post("/logout", (request, response) => {
+	request.session.destroy((error) => {
+		response.redirect("/");
+	});
+});
 
-    // Try to log in
+app.get("/admin", async (request, response) => {
+	const user = request.session.user;
+	const errorMessage = request.session.errorMessage;
+
+    // If no user is logged in, redirect to home page
+    if (!user) {
+        return response.redirect('/');
+    }
+
+	const isAdmin = user.role == "admin";
+
+	if (!isAdmin) {
+		request.session.errorMessage = "You do not have access to the Admin Dashboard, as you are not an admin.";
+		return response.redirect("/");
+	}
+
     try {
-        let userFound = await UserModel.findOne({ username });
-        userFound = userFound.toObject();
+        const allUsers = await UserModel.find({}, { password: 0, __v: 0 });
 
-        if (userFound && bcrypt.compareSync(password, userFound.password)) {
-            // Keep track of when they logged in
-            request.session.loggedDateTime = Date.now();
-
-            // Don't store the password in the session
-            request.session.user = { ...userFound, password: null };
-
-            return response.redirect("/");
-        }
+        // Reset the error message and render the Admin Dashboard page
+        request.session.errorMessage = null;
+        return response.render("index/admin", { user, errorMessage, allUsers });
     } catch (error) {
-        console.log(`Error while logging in: ${error}`);
-        request.session.errorMessage = "An error has occured while attempting to log in. Please try again";
+        console.log(`Error while retrieving the list of users: ${error}`)
+        request.session.errorMessage = "Error while retrieving the list of users."
     }
 
-    request.session.errorMessage = "Invalid credentials. Please try again."
-    return response.redirect("/login");
+	return response.redirect('/');
 });
 
-app.get('/signup', (request, response) => {
-    const user = request.session.user;
-    let errorMessage = request.session.errorMessage;
-
-    // If the user is logged in, redirect them to the home page and display a message.
-    // Otherwise, allow them to sign up.
-    if (user) {
-        request.session.errorMessage = "You are currently logged in. Please log out first to sign up for a new account.";
-        return response.redirect("/");
-    }
-
-    request.session.errorMessage = null;
-    response.render("signup", { user, errorMessage });
-});
-
-app.post('/signup', async (request, response) => {
-    const { username, password } = request.body;
-
-  // Check if the username is already taken
-  if(await UserModel.findOne({username}, {})){
-        request.session.errorMessage = "Username already taken. Please choose a different one.";
-        return response.redirect("/signup");
-  }
-
-  // Hash the password and get the current date and time for the date joined
-  const passwordHash = await bcrypt.hash(password, 10);
-  const dateJoined = Date.now();
-
-  // Register the user
-  try {
-    UserModel.create({ username, password: passwordHash, dateJoined, role: USER_ROLE.user, banned: false })
-
-    return response.redirect('/login');
-  } catch (error) {
-    console.log(`Error while creating the account: ${error}`)
-    request.session.errorMessage = "Error while creating the account. Please, try again.";
-
-    return response.redirect("/signup");
-  }
-});
-
-app.get('/dashboard', async (request, response) => {
-    // The '/' route redirects the user to the dashboard if they are logged in
-    // or allows them to sign up or log in if they are not
-    response.redirect('/');
-});
-
-app.get('/profile', async (request, response) => {
-    const user = request.session.user;
-    let errorMessage = request.session.errorMessage;
-
-    request.session.errorMessage = null;
-
-    return response.render('index/profile', { user, errorMessage });
-});
-
-app.post('/logout', (request, response) => {
-    request.session.destroy((error) => {
-        response.redirect('/')
-    });
-});
-
-mongoose.connect(MONGO_URI)
-    .then(() => app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`)))
-    .catch((err) => console.error('MongoDB connection error:', err));
-
-    
+mongoose
+	.connect(MONGO_URI)
+	.then(() => app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`)))
+	.catch((err) => console.error("MongoDB connection error:", err));
