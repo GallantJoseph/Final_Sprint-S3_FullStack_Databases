@@ -285,6 +285,39 @@ app.get("/profile", async (request, response) => {
   return response.render("index/profile", { user, errorMessage });
 });
 
+// Get someone else's profile
+app.get("/profile/:username", async (request, response) => {
+  const username = request.params.username;
+  const user = request.session.user;
+  const errorMessage = request.session.errorMessage;
+
+  // If no user is logged in, redirect to home page
+  if (!user) {
+    return response.redirect("/");
+  }
+
+  try {
+    // Get the user from the database with their username
+    let userFound = await UserModel.findOne({ username });
+    userFound = userFound.toObject();
+
+    userFound = { ...userFound, password: null }
+
+    if (userFound) {
+      request.session.errorMessage = null;
+      return response.render("index/profile", { user: userFound, errorMessage });
+    } else {
+      request.session.errorMessage = "No user found with that username.";
+    }
+  } catch (error) {
+    console.log(error);
+    request.session.errorMessage = "Error while retrieving the user.";
+  }
+
+  // If no user with that username is found, redirect
+  return response.redirect('/');
+});
+
 app.post("/logout", (request, response) => {
   request.session.destroy((error) => {
     response.redirect("/");
