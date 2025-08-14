@@ -1,6 +1,9 @@
 <%- include('../partials/header.ejs', {title: "Code Brew Web Chat Application", user }) %>
 <div class="main-content">
     <h1>Admin Dashboard</h1>
+    <% if (errorMessage) { %>
+        <p class="error-message"><%= errorMessage %></p>
+    <% } %>
     <div class="users_display">
         <ul class="users-list">
             <% allUsers.forEach((signedUser) => { %>
