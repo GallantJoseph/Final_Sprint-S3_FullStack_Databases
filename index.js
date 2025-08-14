@@ -68,11 +68,11 @@ let connectedClients = [];
 //But they are a decent starting point for the routes you'll probably need
 
 app.ws("/ws", async (socket, request) => {
-	connectedClients.push(socket);
+  connectedClients.push(socket);
 
-	const user = request.session.user;
+  const user = request.session.user;
 
-	socket.username = user.username;
+  socket.username = user.username;
 
   // If banned, send a ban message and stop further actions
   if (user && user.banned) {
@@ -85,92 +85,121 @@ app.ws("/ws", async (socket, request) => {
     return;
   }
 
-	// Load all the messages when a socket is open and a user is logged in
-	if (user) {
-		const loggedDateTime = request.session.loggedDateTime;
+  // Load all the messages when a socket is open and a user is logged in
+  if (user) {
+    const loggedDateTime = request.session.loggedDateTime;
 
-		// Get all the messages after the date and time that the user logged in
-		const messages = await ChatLogModel.find({timeStamp: { $gt: loggedDateTime }});
+    // Get all the messages after the date and time that the user logged in
+    const messages = await ChatLogModel.find({
+      timeStamp: { $gt: loggedDateTime },
+    });
 
-		socket.send(JSON.stringify({ messageType: MESSAGE_TYPE.allMessages, messages }));
+    socket.send(
+      JSON.stringify({ messageType: MESSAGE_TYPE.allMessages, messages })
+    );
 
-        // Get a list of all the connected users using the sockets array
-        let connectedUsernames = [];
+    // Get a list of all the connected users using the sockets array
+    let connectedUsernames = [];
 
+    connectedClients.forEach((client) => {
+      if (client.username !== user.username) {
+        connectedUsernames.push(client.username);
+      }
+    });
+    socket.send(
+      JSON.stringify({
+        messageType: MESSAGE_TYPE.allConnectedUsers,
+        connectedUsernames,
+      })
+    );
+  }
+
+  console.log(
+    `Client connected via websocket, current socket count is: ` +
+      connectedClients.length
+  );
+  socket.on("message", async (rawMessage) => {
+    const parsedMessage = JSON.parse(rawMessage);
+    const username = request.session.user.username;
+
+    switch (parsedMessage.messageType) {
+      case MESSAGE_TYPE.messageSent:
+        try {
+          const message = parsedMessage.message;
+          const timeStamp = parsedMessage.timeStamp;
+
+          await ChatLogModel.create({ username, message, timeStamp });
+
+          // Once the message has been saved to the database, we then send it to the connected users
+          connectedClients.forEach((client) => {
+            client.send(
+              JSON.stringify({
+                username,
+                message: message,
+                timeStamp: timeStamp,
+                messageType: MESSAGE_TYPE.messageReceived,
+              })
+            );
+          });
+        } catch (error) {
+          console.log(error);
+        }
+
+        break;
+      case MESSAGE_TYPE.joinedChat:
         connectedClients.forEach((client) => {
-            if (client.username !== user.username) {
-                connectedUsernames.push(client.username);
-            }
+          client.send(
+            JSON.stringify({ username, messageType: MESSAGE_TYPE.userJoined })
+          );
         });
-        socket.send(JSON.stringify({ messageType: MESSAGE_TYPE.allConnectedUsers, connectedUsernames }));
-	}
+        break;
+      default:
+        break;
+    }
+  });
 
-	console.log(`Client connected via websocket, current socket count is: ` + connectedClients.length);
-	socket.on("message", async (rawMessage) => {
-		const parsedMessage = JSON.parse(rawMessage);
-		const username = request.session.user.username;
+  socket.on("close", () => {
+    const socketIndex = connectedClients.indexOf(socket);
 
-		switch (parsedMessage.messageType) {
-			case MESSAGE_TYPE.messageSent:
-				try {
-					const message = parsedMessage.message;
-					const timeStamp = parsedMessage.timeStamp;
+    if (socketIndex !== -1) {
+      connectedClients.splice(socketIndex, 1);
+    }
 
-					await ChatLogModel.create({ username, message, timeStamp });
-
-					// Once the message has been saved to the database, we then send it to the connected users
-					connectedClients.forEach((client) => {
-						client.send(JSON.stringify({ username, message: message, timeStamp: timeStamp, messageType: MESSAGE_TYPE.messageReceived }));
-					});
-				} catch (error) {
-					console.log(error);
-				}
-
-				break;
-			case MESSAGE_TYPE.joinedChat:
-				connectedClients.forEach((client) => {
-					client.send(JSON.stringify({ username, messageType: MESSAGE_TYPE.userJoined }));
-				});
-				break;
-			default:
-				break;
-		}
-	});
-
-	socket.on("close", () => {
-		const socketIndex = connectedClients.indexOf(socket);
-
-		if (socketIndex !== -1) {
-			connectedClients.splice(socketIndex, 1);
-		}
-
-		// Tell all remaining clients they left
-		connectedClients.forEach((client) => {
-			if (client !== socket) {
-				client.send(
-					JSON.stringify({
-						username: socket.username,
-						messageType: MESSAGE_TYPE.userLeft,
-					})
-				);
-			}
-		});
-	});
+    // Tell all remaining clients they left
+    connectedClients.forEach((client) => {
+      if (client !== socket) {
+        client.send(
+          JSON.stringify({
+            username: socket.username,
+            messageType: MESSAGE_TYPE.userLeft,
+          })
+        );
+      }
+    });
+  });
 });
 
 app.get("/", async (request, response) => {
-	const user = request.session.user;
-	let errorMessage = request.session.errorMessage;
+  const user = request.session.user;
+  let errorMessage = request.session.errorMessage;
 
-    request.session.errorMessage = null;
+  request.session.errorMessage = null;
 
-	// If not logged in, redirect to the unauthenticated page
-	// Otherwise, redirect them to their dashboard
-	if (!user) {
-		return response.render("index/unauthenticated", { user, errorMessage });
-	} else {
-		return response.render("index/authenticated", { user, errorMessage });
-	}
+  // If not logged in, redirect to the unauthenticated page
+  // Otherwise, redirect them to their dashboard
+  if (!user) {
+    return response.render("index/unauthenticated", {
+      user,
+      errorMessage,
+      showNavigation: true,
+    });
+  } else {
+    return response.render("index/authenticated", {
+      user,
+      errorMessage,
+      showNavigation: true,
+    });
+  }
 });
 
 app.get("/login", (request, response) => {
@@ -282,40 +311,48 @@ app.get("/profile", async (request, response) => {
     return response.redirect("/");
   }
 
-  return response.render("index/profile", { user, errorMessage });
+  return response.render("index/profile", {
+    user,
+    errorMessage,
+    showNavigation: true,
+  });
 });
 
-// Get someone else's profile
+// Get someone else's profile (or own profile in new window)
 app.get("/profile/:username", async (request, response) => {
   const username = request.params.username;
-  const user = request.session.user;
+  const user = request.session.user; // logged-in user
   const errorMessage = request.session.errorMessage;
 
-  // If no user is logged in, redirect to home page
   if (!user) {
     return response.redirect("/");
   }
 
   try {
-    // Get the user from the database with their username
     let userFound = await UserModel.findOne({ username });
-    userFound = userFound.toObject();
-
-    userFound = { ...userFound, password: null }
-
-    if (userFound) {
-      request.session.errorMessage = null;
-      return response.render("index/profile", { user: userFound, errorMessage });
-    } else {
+    if (!userFound) {
       request.session.errorMessage = "No user found with that username.";
+      return response.redirect("/");
     }
+
+    userFound = userFound.toObject();
+    userFound.password = null;
+
+    // Always hide navigation for this route
+    const showNavigation = false;
+
+    request.session.errorMessage = null;
+    return response.render("index/profile", {
+      user,
+      userFound,
+      errorMessage,
+      showNavigation,
+    });
   } catch (error) {
     console.log(error);
     request.session.errorMessage = "Error while retrieving the user.";
+    return response.redirect("/");
   }
-
-  // If no user with that username is found, redirect
-  return response.redirect('/');
 });
 
 app.post("/logout", (request, response) => {
@@ -346,7 +383,12 @@ app.get("/admin", async (request, response) => {
 
     // Reset the error message and render the Admin Dashboard page
     request.session.errorMessage = null;
-    return response.render("index/admin", { user, errorMessage, allUsers });
+    return response.render("index/admin", {
+      user,
+      errorMessage,
+      allUsers,
+      showNavigation: true,
+    });
   } catch (error) {
     console.log(`Error while retrieving the list of users: ${error}`);
     request.session.errorMessage = "Error while retrieving the list of users.";

@@ -1,10 +1,19 @@
-<%- include('../partials/header.ejs', {title: "Code Brew Web Chat Application", user }) %>
-        <div class="main-content">
-            <h1>User Profile</h1>
-            <% if (errorMessage) { %>
-                <p class="error-message"><%= errorMessage %></p>
-            <% } %>
-        </div>
-        <%- include('../partials/footer.ejs') %>
-    </body>
-</html>
+<%- include('../partials/header.ejs', {title: "Code Brew Web Chat Application",
+user }) %>
+
+<div class="main-content">
+  <h1>User Profile</h1>
+
+  <% if (errorMessage) { %>
+  <p class="error-message"><%= errorMessage %></p>
+  <% } %>
+
+  <div class="profile-card">
+    <p>Username: <%= user.username %></p>
+    <p>Date Joined: <%= new Date(user.dateJoined).toLocaleDateString() %></p>
+    <p>Role: <%= user.role %></p>
+    <p>Banned: <%= user.banned ? "Yes" : "No" %></p>
+  </div>
+</div>
+
+<%- include('../partials/footer.ejs') %>
