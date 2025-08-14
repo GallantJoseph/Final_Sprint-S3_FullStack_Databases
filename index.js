@@ -36,6 +36,8 @@ const MESSAGE_TYPE = {
   joinedChat: "joinedChat",
   userJoined: "userJoined",
   userLeft: "userLeft",
+  banned: "banned",
+  unbanned: "unbanned",
 };
 
 // Create the User Schema and the Model
@@ -67,16 +69,25 @@ app.ws("/ws", async (socket, request) => {
   connectedClients.push(socket);
 
   const user = request.session.user;
-
   socket.username = user.username;
 
-  // Load all the messages when a socket is open and a user is logged in
+  // If banned, send a ban message and stop further actions
+  if (user && user.banned) {
+    socket.send(
+      JSON.stringify({
+        messageType: MESSAGE_TYPE.banned,
+        message: "You are banned and cannot send messages.",
+      })
+    );
+    return;
+  }
+
+  // Load all the messages if a user isn't banned when a socket is open and a user is logged in
   if (user) {
     const loggedDateTime = request.session.loggedDateTime;
 
     // Get all the messages after the date and time that the user logged in
-    //const messages = await ChatLogModel.find({timeStamp: { $gt: loggedDateTime }});
-
+    // const messages = await ChatLogModel.find({timeStamp: { $gt: loggedDateTime }});
     const messages = await ChatLogModel.find();
 
     socket.send(
@@ -88,9 +99,21 @@ app.ws("/ws", async (socket, request) => {
     `Client connected via websocket, current socket count is: ` +
       connectedClients.length
   );
+
   socket.on("message", async (rawMessage) => {
     const parsedMessage = JSON.parse(rawMessage);
     const username = request.session.user.username;
+
+    // Stop banned users from sending messages
+    // if (user.banned) {
+    //   socket.send(
+    //     JSON.stringify({
+    //       messageType: MESSAGE_TYPE.banned,
+    //       message: "You are banned and cannot send messages.",
+    //     })
+    //   );
+    //   return;
+    // }
 
     switch (parsedMessage.messageType) {
       case MESSAGE_TYPE.messageSent:
@@ -114,8 +137,8 @@ app.ws("/ws", async (socket, request) => {
         } catch (error) {
           console.log(error);
         }
-
         break;
+
       case MESSAGE_TYPE.joinedChat:
         connectedClients.forEach((client) => {
           client.send(
@@ -123,6 +146,7 @@ app.ws("/ws", async (socket, request) => {
           );
         });
         break;
+
       default:
         break;
     }
@@ -343,6 +367,19 @@ app.post("/admin/ban-user", async (req, res) => {
 
     // Ban the user
     await UserModel.findByIdAndUpdate(userId, { banned: true });
+
+    // Send a message to the banned user to disable chat
+    const bannedUserSocket = connectedClients.find(
+      (curClient) => curClient.username === userToBan.username
+    );
+
+    bannedUserSocket.send(
+      JSON.stringify({
+        messageType: MESSAGE_TYPE.banned,
+        message: "You are banned and cannot send messages.",
+      })
+    );
+
     res.redirect("/admin");
   } catch (err) {
     console.log(err);
@@ -373,7 +410,22 @@ app.post("/admin/unban-user", async (req, res) => {
 
   // Try to unban the user
   try {
-    await UserModel.findByIdAndUpdate(userId, { banned: false });
+    const userToUnban = await UserModel.findByIdAndUpdate(userId, {
+      banned: false,
+    });
+
+    // Send a message to the unbanned user to re-enable the chat
+    const unbannedUserSocket = connectedClients.find(
+      (curClient) => curClient.username === userToUnban.username
+    );
+
+    unbannedUserSocket.send(
+      JSON.stringify({
+        messageType: MESSAGE_TYPE.unbanned,
+        message: "You have been unbanned.",
+      })
+    );
+
     res.redirect("/admin");
   } catch (err) {
     console.log(err);
