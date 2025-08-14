@@ -30,12 +30,14 @@ const USER_ROLE = {
 };
 
 const MESSAGE_TYPE = {
-	allMessages: "allMessages",
-	messageSent: "messageSent",
-	messageReceived: "messageReceived",
-	joinedChat: "joinedChat",
-	userJoined: "userJoined",
-	userLeft: "userLeft",
+  allMessages: "allMessages",
+  allConnectedUsers: "allConnectedUsers",
+  messageSent: "messageSent",
+  messageReceived: "messageReceived",
+  joinedChat: "joinedChat",
+  leftChat: "leftChat",
+  userJoined: "userJoined",
+  userLeft: "userLeft",
 };
 
 // Create the User Schema and the Model
@@ -75,11 +77,19 @@ app.ws("/ws", async (socket, request) => {
 		const loggedDateTime = request.session.loggedDateTime;
 
 		// Get all the messages after the date and time that the user logged in
-		//const messages = await ChatLogModel.find({timeStamp: { $gt: loggedDateTime }});
-
-		const messages = await ChatLogModel.find();
+		const messages = await ChatLogModel.find({timeStamp: { $gt: loggedDateTime }});
 
 		socket.send(JSON.stringify({ messageType: MESSAGE_TYPE.allMessages, messages }));
+
+        // Get a list of all the connected users using the sockets array
+        let connectedUsernames = [];
+
+        connectedClients.forEach((client) => {
+            if (client.username !== user.username) {
+                connectedUsernames.push(client.username);
+            }
+        });
+        socket.send(JSON.stringify({ messageType: MESSAGE_TYPE.allConnectedUsers, connectedUsernames }));
 	}
 
 	console.log(`Client connected via websocket, current socket count is: ` + connectedClients.length);
@@ -138,6 +148,8 @@ app.ws("/ws", async (socket, request) => {
 app.get("/", async (request, response) => {
 	const user = request.session.user;
 	let errorMessage = request.session.errorMessage;
+
+    request.session.errorMessage = null;
 
 	// If not logged in, redirect to the unauthenticated page
 	// Otherwise, redirect them to their dashboard
