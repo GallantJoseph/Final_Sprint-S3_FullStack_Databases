@@ -435,3 +435,19 @@ f*/
   font-weight: bold;
   color: #f0f6fc;
 }
+/* Container always occupies space to prevent layout shift */
+.error-message-container {
+  min-height: 3.2em; /* Adjust for ~2 lines of text */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+/* Actual error message styling */
+.error-message {
+  color: red;
+  font-weight: bold;
+  text-align: center;
+  line-height: 1.2em;
+}

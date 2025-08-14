@@ -1,9 +1,15 @@
 <%- include('../partials/header.ejs', {title: "Code Brew Web Chat Application", user }) %>
+
 <div class="main-content">
     <h1>Admin Dashboard</h1>
-    <% if (errorMessage) { %>
-        <p class="error-message"><%= errorMessage %></p>
-    <% } %>
+
+    <!-- Error message container (always reserved space) -->
+    <div class="error-message-container">
+        <% if (errorMessage) { %>
+            <p class="error-message"><%= errorMessage %></p>
+        <% } %>
+    </div>
+
     <div class="users_display">
         <ul class="users-list">
             <% allUsers.forEach((signedUser) => { %>
@@ -30,6 +36,7 @@
         </ul>
     </div>
 </div>
+
 <%- include('../partials/footer.ejs') %>
 </body>
 </html>
