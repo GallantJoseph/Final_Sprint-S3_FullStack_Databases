@@ -1,6 +1,7 @@
 const chatForm = document.querySelector("#chat-form");
 const chatHistory = document.querySelector("#chat-history");
 const messageInput = document.querySelector("#message-textbox");
+const connectedUsersList =  document.querySelector('#connected-users-list');
 
 // const webSocket = new WebSocket("ws://localhost:3000/ws");
 const protocol = window.location.protocol === "https:" ? "wss" : "ws";
@@ -9,6 +10,7 @@ const webSocket = new WebSocket(webSocketUrl);
 
 const MESSAGE_TYPE = {
   allMessages: "allMessages",
+  allConnectedUsers: "allConnectedUsers",
   messageSent: "messageSent",
   messageReceived: "messageReceived",
   joinedChat: "joinedChat",
@@ -24,17 +26,24 @@ webSocket.addEventListener("message", (event) => {
 
   switch (eventData.messageType) {
     case MESSAGE_TYPE.allMessages:
-      eventData.messages.forEach((currentElement) => {
+        eventData.messages.forEach((currentElement) => {
         onNewMessageReceived(
-          currentElement.username,
-          currentElement.timeStamp,
-          currentElement.message
+            currentElement.username,
+            currentElement.timeStamp,
+            currentElement.message
         );
-      });
+        });
 
-      webSocket.send(JSON.stringify({ messageType: MESSAGE_TYPE.joinedChat }));
-      break;
-
+        // Send a message to the back end that the user has joined the chat, to the other users
+        webSocket.send(JSON.stringify({ messageType: MESSAGE_TYPE.joinedChat }));
+        break;
+    case MESSAGE_TYPE.allConnectedUsers:
+        if (eventData.connectedUsernames) {
+            eventData.connectedUsernames.forEach((username) => {
+                addConnectedUser(username);
+            });
+        };
+        break;
     case MESSAGE_TYPE.messageReceived:
       onNewMessageReceived(
         eventData.username,
@@ -63,6 +72,7 @@ webSocket.addEventListener("message", (event) => {
       const element = document.createElement("span");
       element.innerHTML = `<p class="system-message">${eventData.message}</p>`;
       chatHistory.appendChild(element);
+      chatHistory.scrollTop = chatHistory.scrollHeight;
       break;
 
     case MESSAGE_TYPE.unbanned:
@@ -99,6 +109,9 @@ function onUserConnected(username) {
   element.innerHTML = `<p class="system-message">${formattedDateTime} - <span class="username">${username}</span> has joined the chat.</p>`;
 
   chatHistory.appendChild(element);
+
+  // When a user connects, add them to the list of connected users
+  addConnectedUser(username);
 }
 
 /**
@@ -110,13 +123,16 @@ function onUserConnected(username) {
  * @param {string} username The username of the user who left the chat
  */
 function onUserDisconnected(username) {
-  const element = document.createElement("span");
+    const element = document.createElement("span");
 
-  const formattedDateTime = formatDateTime(new Date());
+    const formattedDateTime = formatDateTime(new Date());
 
-  element.innerHTML = `<p class = "system-message">${formattedDateTime} - <span class="username">${username}</span> has left the chat.</p>`;
+    element.innerHTML = `<p class = "system-message">${formattedDateTime} - <span class="username">${username}</span> has left the chat.</p>`;
 
-  chatHistory.appendChild(element);
+    chatHistory.appendChild(element);
+
+    // When a user disconnects, remove them to the list of connected users
+    removeConnectedUser(username);
 }
 
 /**
@@ -158,6 +174,28 @@ function onMessageSent(event) {
       messageType: MESSAGE_TYPE.messageSent,
     })
   );
+}
+
+function addConnectedUser(username) {
+    
+    const element = document.createElement("li");
+
+    element.innerHTML = `<a href='profile/${username}'>${username}</a>`;
+
+    connectedUsersList.appendChild(element);
+}
+
+function removeConnectedUser(username) {
+    connectedUsersList.childNodes.forEach((usernameLi) => {
+        const firstChild = usernameLi.firstChild;
+
+        if (firstChild) {
+            if (usernameLi.firstChild.innerText === username) {
+                connectedUsersList.removeChild(usernameLi);
+                return true;
+            }
+        }
+    });
 }
 
 function formatDateTime(date) {
