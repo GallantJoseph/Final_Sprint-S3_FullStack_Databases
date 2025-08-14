@@ -1,14 +1,14 @@
 <nav id="main-navigation">
-    <% if (user) { %>
-    <form action="/logout" method="POST">
-        <ul>
-            <li><a href="/">Dashboard</a></li>
-            <% if (user.role === "admin") { %>
-                <li><a href="/admin">Admin Dashboard</a></li>
-            <% } %>
-            <li><a href="/profile" >Profile</a></li>
-            <li><button type="submit" id="logout-button">Log Out</button></li>
-        </ul>
-    </form>
-    <% } %>
+  <% if (user && showNavigation) { %>
+  <form action="/logout" method="POST">
+    <ul>
+      <li><a href="/">Dashboard</a></li>
+      <% if (user.role === "admin") { %>
+      <li><a href="/admin">Admin Dashboard</a></li>
+      <% } %>
+      <li><a href="/profile">Profile</a></li>
+      <li><button type="submit" id="logout-button">Log Out</button></li>
+    </ul>
+  </form>
+  <% } %>
 </nav>

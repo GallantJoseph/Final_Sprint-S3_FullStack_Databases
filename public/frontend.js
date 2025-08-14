@@ -1,6 +1,7 @@
 const chatForm = document.querySelector("#chat-form");
 const chatHistory = document.querySelector("#chat-history");
 const messageInput = document.querySelector("#message-textbox");
+const connectedUsersList = document.querySelector("#connected-users-list");
 
 // const webSocket = new WebSocket("ws://localhost:3000/ws");
 const protocol = window.location.protocol === "https:" ? "wss" : "ws";
@@ -9,6 +10,7 @@ const webSocket = new WebSocket(webSocketUrl);
 
 const MESSAGE_TYPE = {
   allMessages: "allMessages",
+  allConnectedUsers: "allConnectedUsers",
   messageSent: "messageSent",
   messageReceived: "messageReceived",
   joinedChat: "joinedChat",
@@ -32,9 +34,16 @@ webSocket.addEventListener("message", (event) => {
         );
       });
 
+      // Send a message to the back end that the user has joined the chat, to the other users
       webSocket.send(JSON.stringify({ messageType: MESSAGE_TYPE.joinedChat }));
       break;
-
+    case MESSAGE_TYPE.allConnectedUsers:
+      if (eventData.connectedUsernames) {
+        eventData.connectedUsernames.forEach((username) => {
+          addConnectedUser(username);
+        });
+      }
+      break;
     case MESSAGE_TYPE.messageReceived:
       onNewMessageReceived(
         eventData.username,
@@ -63,6 +72,7 @@ webSocket.addEventListener("message", (event) => {
       const element = document.createElement("span");
       element.innerHTML = `<p class="system-message">${eventData.message}</p>`;
       chatHistory.appendChild(element);
+      chatHistory.scrollTop = chatHistory.scrollHeight;
       break;
 
     case MESSAGE_TYPE.unbanned:
@@ -92,13 +102,17 @@ chatForm.addEventListener("submit", (event) => {
  * @param {string} username The username of the user who joined the chat
  */
 function onUserConnected(username) {
-  const element = document.createElement("span");
+  const element = document.createElement("p");
+  element.className = "system-message";
 
   const formattedDateTime = formatDateTime(new Date());
 
-  element.innerHTML = `<p class="system-message">${formattedDateTime} - <span class="username">${username}</span> has joined the chat.</p>`;
+  element.innerHTML = `${formattedDateTime} - <a href="/profile/${username}" target="_blank" class="username">${username}</a> has joined the chat.`;
 
   chatHistory.appendChild(element);
+  chatHistory.scrollTop = chatHistory.scrollHeight;
+
+  addConnectedUser(username);
 }
 
 /**
@@ -110,13 +124,17 @@ function onUserConnected(username) {
  * @param {string} username The username of the user who left the chat
  */
 function onUserDisconnected(username) {
-  const element = document.createElement("span");
+  const element = document.createElement("p");
+  element.className = "system-message";
 
   const formattedDateTime = formatDateTime(new Date());
 
-  element.innerHTML = `<p class = "system-message">${formattedDateTime} - <span class="username">${username}</span> has left the chat.</p>`;
+  element.innerHTML = `${formattedDateTime} - <a href="/profile/${username}" target="_blank" class="username">${username}</a> has left the chat.`;
 
   chatHistory.appendChild(element);
+  chatHistory.scrollTop = chatHistory.scrollHeight;
+
+  removeConnectedUser(username);
 }
 
 /**
@@ -130,14 +148,14 @@ function onUserDisconnected(username) {
  * @param {string} message The message that was sent
  */
 function onNewMessageReceived(username, timeStamp, message) {
-  const element = document.createElement("span");
+  const element = document.createElement("p");
+  element.className = "chat-message";
 
   const formattedDateTime = formatDateTime(new Date(timeStamp));
 
-  element.innerHTML = `<p  class="chat-message">${formattedDateTime} - <span class="username">${username}:</span> ${message} </p>`;
+  element.innerHTML = `${formattedDateTime} - <a href="/profile/${username}" target="_blank" class="username">${username}</a>: ${message}`;
 
   chatHistory.appendChild(element);
-  // Scroll to bottom so newest message is visible
   chatHistory.scrollTop = chatHistory.scrollHeight;
 }
 
@@ -158,6 +176,27 @@ function onMessageSent(event) {
       messageType: MESSAGE_TYPE.messageSent,
     })
   );
+}
+
+function addConnectedUser(username) {
+  const element = document.createElement("li");
+
+  element.innerHTML = `<a href='profile/${username}' target="_blank">${username}</a>`;
+
+  connectedUsersList.appendChild(element);
+}
+
+function removeConnectedUser(username) {
+  connectedUsersList.childNodes.forEach((usernameLi) => {
+    const firstChild = usernameLi.firstChild;
+
+    if (firstChild) {
+      if (usernameLi.firstChild.innerText === username) {
+        connectedUsersList.removeChild(usernameLi);
+        return true;
+      }
+    }
+  });
 }
 
 function formatDateTime(date) {
