@@ -15,6 +15,8 @@ const MESSAGE_TYPE = {
   leftChat: "leftChat",
   userJoined: "userJoined",
   userLeft: "userLeft",
+  banned: "banned",
+  unbanned: "unbanned",
 };
 
 webSocket.addEventListener("message", (event) => {
@@ -32,6 +34,7 @@ webSocket.addEventListener("message", (event) => {
 
       webSocket.send(JSON.stringify({ messageType: MESSAGE_TYPE.joinedChat }));
       break;
+
     case MESSAGE_TYPE.messageReceived:
       onNewMessageReceived(
         eventData.username,
@@ -39,14 +42,37 @@ webSocket.addEventListener("message", (event) => {
         eventData.message
       );
       break;
+
     case MESSAGE_TYPE.userJoined:
       if (eventData.username) {
         onUserConnected(eventData.username);
         console.log(`eventData.username: ${eventData.username}`);
       }
       break;
+
     case MESSAGE_TYPE.userLeft:
       onUserDisconnected(eventData.username);
+      break;
+
+    // handle banned users
+    case MESSAGE_TYPE.banned:
+      messageInput.disabled = true;
+      chatForm.querySelector("button").disabled = true;
+
+      // Show the ban message in chat
+      const element = document.createElement("span");
+      element.innerHTML = `<p class="system-message">${eventData.message}</p>`;
+      chatHistory.appendChild(element);
+      break;
+
+    case MESSAGE_TYPE.unbanned:
+      messageInput.disabled = false;
+      chatForm.querySelector("button").disabled = false;
+
+      // Show the your free message in chat
+      element = document.createElement("span");
+      element.innerHTML = `<p class="system-message">${eventData.message}</p>`;
+      chatHistory.appendChild(element);
       break;
   }
 
