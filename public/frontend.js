@@ -55,7 +55,6 @@ webSocket.addEventListener("message", (event) => {
     case MESSAGE_TYPE.userJoined:
       if (eventData.username) {
         onUserConnected(eventData.username);
-        console.log(`eventData.username: ${eventData.username}`);
       }
       break;
 
@@ -75,8 +74,6 @@ webSocket.addEventListener("message", (event) => {
       printChatMessage(eventData);
       break;
   }
-
-  console.log(eventData);
 });
 
 chatForm.addEventListener("submit", (event) => {

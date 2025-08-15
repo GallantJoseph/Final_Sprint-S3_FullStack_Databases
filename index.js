@@ -398,10 +398,25 @@ app.get("/profile/:username", async (request, response) => {
   }
 });
 
-app.post("/logout", (request, response) => {
-	request.session.destroy((error) => {
+app.post("/logout", async (request, response) => {
+  // Get the socket that they're on and close it before we destroy the session.
+  try {
+      const socket = await connectedClients.find((client) => client.username === request.session.user.username);
+
+      if (socket) {
+        await socket.close();
+      }
+  } catch (error) {
+    console.log(error);
+  }
+
+  // Make sure the socket is closed and redirect the user to the home page
+  setTimeout(() => {
+    	request.session.destroy((error) => {
 		response.redirect("/");
 	});
+  }, 500);
+
 });
 
 app.get("/admin", async (request, response) => {
@@ -522,8 +537,8 @@ app.post("/admin/unban-user", async (req, res) => {
     });
 
     res.redirect("/admin");
-  } catch (err) {
-    console.log(err);
+  } catch (error) {
+    console.log(error);
     req.session.errorMessage = "Could not unban the user. Try again.";
     res.redirect("/admin");
   }
