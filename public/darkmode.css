@@ -1,6 +1,4 @@
-/* ==============================
-   Global / Body
-   ============================== */
+/* body styles */
 body {
   background: linear-gradient(135deg, #0f141b 0%, #1c2431 100%);
   color: #c9d1d9;
@@ -19,9 +17,7 @@ body header {
   flex-direction: column;
 }
 
-/* ==============================
-   Navigation
-   ============================== */
+/* navigation */
 #main-navigation {
   display: inline-block;
   padding-top: 80px;
@@ -33,9 +29,9 @@ body header {
 
 #main-navigation ul {
   display: flex;
-  justify-content: center; /* centers the whole set of links */
-  flex-wrap: wrap; /* allows wrapping on very small screens */
-  gap: clamp(16px, 3vw, 40px); /* responsive spacing between links */
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: clamp(16px, 3vw, 40px);
   list-style: none;
   padding: 0;
   margin: 0;
@@ -96,9 +92,7 @@ body header {
   align-self: center;
 }
 
-/* ==============================
-   Main Content
-   ============================== */
+/* main content */
 .main-content {
   display: flex;
   justify-content: center;
@@ -144,11 +138,9 @@ body header {
 }
 
 .form-input-container input {
-  padding: 6px;
-  font-size: 1rem;
-  border-radius: 8px;
   padding: 6px 14px;
   font-size: 16px;
+  border-radius: 8px;
   width: calc(100% - 28px);
   min-height: 2em;
   border: 1.5px solid #3f536c;
@@ -186,6 +178,7 @@ body header {
   width: 100%;
 }
 
+/* buttons */
 .action-button {
   background-color: #6f42c1;
   color: #f0f6fc;
@@ -236,9 +229,7 @@ body header {
   background-color: #4b2a7f;
 }
 
-/* ==============================
-   Chat / Users
-   ============================== */
+/* chat container */
 #chat-form {
   width: 100%;
   display: flex;
@@ -246,7 +237,7 @@ body header {
   align-items: center;
   margin-top: 20px;
   box-sizing: border-box;
-  padding: 0 24px; /* optional */
+  padding: 0 24px;
 }
 
 #chat-form .form-input-container {
@@ -257,20 +248,20 @@ body header {
 }
 
 #chat-form label {
-  flex-shrink: 0; /* label keeps its width */
+  flex-shrink: 0;
 }
+
 #chat-widget {
   width: 90vw;
   max-width: 1200px;
   display: flex;
-  flex-direction: column; /* stacked: chat + input form */
+  flex-direction: column;
   justify-content: flex-start;
   align-items: center;
   position: relative;
-  gap: 20px; /* space between panels and form */
+  gap: 20px;
 }
 
-/* New container to hold chat history and connected users side by side */
 #chat-main-container {
   display: flex;
   flex-direction: row;
@@ -279,7 +270,7 @@ body header {
   gap: 8px;
 }
 
-/* Adjust chat history and connected users to be flexible */
+/* chat history */
 #chat-history {
   background-color: #1c2431;
   border: 2px solid #30363d;
@@ -295,6 +286,7 @@ body header {
   box-shadow: 0 0 20px rgba(0, 0, 0, 0.7);
 }
 
+/* connected users */
 #connected-users {
   background-color: #1c2431;
   border: 2px solid #30363d;
@@ -333,6 +325,7 @@ body header {
   text-decoration: underline;
 }
 
+/* chat messages */
 .chat-message {
   background-color: #2a3751;
   color: #e0e6f0;
@@ -365,6 +358,7 @@ body header {
   color: #c9d1d9;
 }
 
+/* system messages */
 .system-message {
   background-color: #363b42;
   color: #8b949e;
@@ -375,6 +369,7 @@ body header {
   box-shadow: 1px 1px 5px rgba(0, 0, 0, 0.5);
 }
 
+/* user actions */
 .user-item {
   display: flex;
   align-items: center;
@@ -393,8 +388,8 @@ body header {
   color: #58a6ff;
 }
 
-.ban-button {
-  background-color: #e74c3c;
+.ban-button,
+.unban-button {
   color: white;
   border: none;
   padding: 5px 10px;
@@ -402,13 +397,11 @@ body header {
   border-radius: 4px;
 }
 
+.ban-button {
+  background-color: #e74c3c;
+}
 .unban-button {
   background-color: #2ecc71;
-  color: white;
-  border: none;
-  padding: 5px 10px;
-  cursor: pointer;
-  border-radius: 4px;
 }
 
 .ban-button:hover,
@@ -416,9 +409,7 @@ body header {
   opacity: 0.9;
 }
 
-/* ==============================
-   Profile Card
-   ============================== */
+/* profile card */
 .profile-card {
   background-color: #1c2431;
   border-radius: 12px;
@@ -434,20 +425,16 @@ body header {
   margin-bottom: 15px;
   font-size: 28px;
 }
-
 .profile-card p {
   margin: 10px 0;
   font-size: 16px;
 }
-
 .profile-card span {
   font-weight: bold;
   color: #f0f6fc;
 }
 
-/* ==============================
-   Footer
-   ============================== */
+/* footer */
 #footer-section {
   height: 60px;
   background-color: black;
@@ -462,9 +449,7 @@ body header {
   margin: 0;
 }
 
-/* ==============================
-   Error Messages
-   ============================== */
+/* error messages */
 .error-message-container {
   min-height: 3.2em;
   display: flex;
@@ -473,73 +458,38 @@ body header {
   margin-bottom: 20px;
 }
 
-.error-message, .success-message {
-  color: red;
+.error-message,
+.success-message {
   font-weight: bold;
   text-align: center;
   line-height: 1.2em;
 }
-
-/* ==============================
-   Success Messages
-   ============================== */
+.error-message {
+  color: red;
+}
 .success-message {
   color: green;
 }
 
-/* ==============================
-   Mobile / Small screen adjustments
-   ============================== */
+/* mobile adjustments */
 @media screen and (max-width: 480px) {
-  /* Chat page layout overrides */
-  .chat-layout {
-    justify-content: flex-start; /* top-align instead of centered */
-    padding-top: 20px; /* optional spacing from top */
-  }
-
-  /* Main content heading smaller */
+  /* main content smaller */
   .main-content h1 {
-    padding: 2px; /* keep your padding */
-    font-size: 14px; /* your pixel size */
-  }
-
-  /* Error messages container smaller */
-  .error-message-container {
-    min-height: 1em; /* closer spacing */
-  }
-
-  #main-navigation {
-    padding: 10px 12px;
-  }
-
-  /* Navigation links smaller */
-  #main-navigation a,
-  #logout-button,
-  .link-button,
-  #send-button {
+    padding: 2px;
     font-size: 14px;
-    padding: 8px 10px;
   }
-
-  #main-navigation ul {
-    gap: 12px; /* less spacing between nav links */
-  }
-
-  /* Main content text smaller */
   .main-content li {
     font-size: 16px;
   }
-
   .main-content form label {
     font-size: 1rem;
   }
-
   .main-content form .form-input-container input {
     font-size: 14px;
     padding: 6px 10px;
   }
 
-  /* Action buttons smaller */
+  /* buttons smaller */
   .action-button,
   #login-button,
   .go-back-button {
@@ -548,119 +498,87 @@ body header {
     min-width: 80px;
   }
 
-  /* ==============================
-     Chat + Connected Users Layout
-     ============================== */
-  #chat-main-container {
-    display: flex;
-    flex-direction: column; /* stacked vertically */
-    align-items: center; /* center horizontally */
-    width: 100%;
-    gap: 6px; /* small gap between users and chat */
+  /* nav smaller */
+  #main-navigation {
+    padding: 10px 12px;
+  }
+  #main-navigation a,
+  #logout-button,
+  .link-button,
+  #send-button {
+    font-size: 14px;
+    padding: 8px 10px;
+  }
+  #main-navigation ul {
+    gap: 12px;
   }
 
-  /* Connected users: horizontal row with scrolling */
+  /* chat stacked */
+  #chat-main-container {
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    gap: 6px;
+  }
   #connected-users {
-    background-color: #1c2431;
-    border-radius: 12px;
-    padding: 0px 0px;
-    padding-left: 12px; /* your pixel padding */
-    padding-right: 12px;
     width: 90%;
-    height: auto; /* allow height to shrink naturally */
+    height: auto;
     display: flex;
     overflow-x: auto;
     overflow-y: hidden;
     gap: 6px;
     align-items: center;
     justify-content: flex-start;
-    font-family: Arial, sans-serif;
-    box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
   }
-
-  #connected-users p {
-    padding-left: 6px;
-    font-size: 6px; /* keep your font size */
-    text-align: center;
-  }
-
   #connected-users-list {
     display: flex;
-    flex-direction: row; /* horizontal layout */
-    gap: 3.2px; /* updated padding across row */
-    list-style: none;
-    margin: 0;
-    padding: 0;
+    flex-direction: row;
+    gap: 3.2px;
   }
-
   #connected-users-list li {
-    flex: none;
-    white-space: nowrap;
-    font-size: 8px; /* your pixel size */
-    padding: 3.2px; /* your updated padding */
-    background-color: #2a3751;
-    border-radius: 8px;
+    font-size: 8px;
+    padding: 3.2px;
   }
-
-  /* Chat history box */
   #chat-history {
     width: 90%;
-    height: 50vh; /* reasonable height for mobile */
+    height: 50vh;
     min-height: 200px;
-    padding: 12px; /* keep your padding */
+    padding: 12px;
   }
-
-  /* Input form below chat */
   #chat-form {
     flex-direction: column;
     gap: 6px;
     width: 90%;
     padding: 0;
   }
-
   #message-textbox {
-    font-size: 8px; /* your pixel size */
-    padding: 3px 6px; /* your pixel padding */
+    font-size: 8px;
+    padding: 3px 6px;
     width: 100%;
   }
 
-  /* ==============================
-     Profile Card adjustments
-     ============================== */
+  /* profile card smaller */
   .profile-card {
-    width: 60vw; /* your width */
-    padding: 20px; /* your padding */
+    width: 60vw;
+    padding: 20px;
   }
-
   .profile-card h2 {
     font-size: 22px;
   }
-
   .profile-card p {
     font-size: 14px;
   }
 
-  /* Footer adjustments */
+  /* footer smaller */
   #footer-section {
     height: 26px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-top: 10px;
   }
-
   #footer-section p {
     font-size: 12px;
-    color: #a7aeb7;
-    margin: 0;
   }
 
-  /* Chat messages & system messages smaller */
-  .chat-message {
-    font-size: 8px;
-    padding: 3px 6px;
-  }
-
+  /* chat messages smaller */
+  .chat-message,
   .system-message {
     font-size: 8px;
     padding: 3px 6px;
