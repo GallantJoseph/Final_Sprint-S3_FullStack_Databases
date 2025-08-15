@@ -4,6 +4,11 @@
             <% if (errorMessage) { %>
                 <p class="error-message"><%= errorMessage %></p>
             <% } %>
+                        <% if (onlineUsers == 1) { %>
+                <p>There is 1 user online</p>
+            <% } else { %>
+                <p>There are <%= onlineUsers %> users online</p>
+            <% } %>
             <div class = "button-container">
             <a href="/signup" class="link-button">Sign up</a>
             <a href="/login" class="link-button">Login</a>
