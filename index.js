@@ -309,13 +309,27 @@ app.get("/profile", async (request, response) => {
 		return response.redirect("/");
 	}
 
-	const user = await UserModel.findOne({ username: username });
+	try {
+		let user = await UserModel.findOne({ username: username });
+		if (!user) {
+			request.session.errorMessage = "No user found with that username.";
+			return response.redirect("/");
+		}
 
-	return response.render("index/profile", {
-		user,
-		errorMessage,
-		showNavigation: true,
-	});
+		user = user.toObject();
+		user.password = null;
+
+		request.session.errorMessage = null;
+		return response.render("index/profile", {
+			user,
+			errorMessage,
+			showNavigation: true,
+		});
+	} catch (error) {
+		console.log(error);
+		request.session.errorMessage = "Error while retrieving the user.";
+		return response.redirect("/");
+	}
 });
 
 // Get someone else's profile (or own profile in new window)
