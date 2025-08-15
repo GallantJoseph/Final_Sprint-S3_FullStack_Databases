@@ -473,11 +473,18 @@ body header {
   margin-bottom: 20px;
 }
 
-.error-message {
+.error-message, .success-message {
   color: red;
   font-weight: bold;
   text-align: center;
   line-height: 1.2em;
+}
+
+/* ==============================
+   Success Messages
+   ============================== */
+.success-message {
+  color: green;
 }
 
 /* ==============================

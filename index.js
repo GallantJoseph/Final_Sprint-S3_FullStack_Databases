@@ -39,6 +39,7 @@ const MESSAGE_TYPE = {
   userJoined: "userJoined",
   userLeft: "userLeft",
   banned: "banned",
+  systemMessage: "systemMessage",
 };
 
 // Create the User Schema and the Model
@@ -79,18 +80,29 @@ app.ws("/ws", async (socket, request) => {
 
   // If banned, send a ban message and stop further actions
   if (user && user.banned) {
-    socket.send(
+    await socket.send(
       JSON.stringify({
         messageType: MESSAGE_TYPE.banned,
         message: "You are banned and cannot send messages.",
-      })
-    );
+      }));
 
-    socket.close();
-    return;
+      socket.close();
+      return;
   }
 
-  // If the user is not banned, add the socket to the list
+  // If the user is already in the socket, don't create a new one.
+  if (connectedClients.find((currentClient) => currentClient.username === sessionUser.username)){
+    await socket.send(
+      JSON.stringify({
+        messageType: MESSAGE_TYPE.banned,
+        message: "You can't open the chat in more than one window.",
+      }));
+
+      socket.close();
+      return;
+  }
+
+  // If the user is not banned or don't have multiple windows open, add the socket to the list
   connectedClients.push(socket);
 
   // Load all the messages when a socket is open and a user is logged in
@@ -115,6 +127,7 @@ app.ws("/ws", async (socket, request) => {
       }
     });
 
+    // Send the list of all connected users to be picked up by the front end.
     socket.send(
       JSON.stringify({
         messageType: MESSAGE_TYPE.allConnectedUsers,
@@ -217,6 +230,7 @@ app.get("/", async (request, response) => {
 app.get("/login", (request, response) => {
 	const user = request.session.user;
 	let errorMessage = request.session.errorMessage;
+  let successMessage = request.session.successMessage;
 
 	// If a user is already logged in, redirect to root page
 	if (user) {
@@ -225,7 +239,8 @@ app.get("/login", (request, response) => {
 	}
 
 	request.session.errorMessage = null;
-	response.render("login", { user, errorMessage });
+  request.session.successMessage = null;
+	response.render("login", { user, errorMessage, successMessage });
 });
 
 app.post("/login", async (request, response) => {
@@ -291,6 +306,8 @@ app.post("/signup", async (request, response) => {
 			role: USER_ROLE.user,
 			banned: false,
 		});
+
+    request.session.successMessage = "New account created successfully.";
 
 		return response.redirect("/login");
 	} catch (error) {

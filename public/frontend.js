@@ -18,6 +18,7 @@ const MESSAGE_TYPE = {
   userJoined: "userJoined",
   userLeft: "userLeft",
   banned: "banned",
+  systemMessage: "systemMessage",
 };
 
 webSocket.addEventListener("message", (event) => {
@@ -68,10 +69,10 @@ webSocket.addEventListener("message", (event) => {
       chatForm.querySelector("button").disabled = true;
 
       // Show the ban message in chat
-      const element = document.createElement("span");
-      element.innerHTML = `<p class="system-message">${eventData.message}</p>`;
-      chatHistory.appendChild(element);
-      chatHistory.scrollTop = chatHistory.scrollHeight;
+      printChatMessage(eventData);
+      break;
+    case MESSAGE_TYPE.systemMessage:
+      printChatMessage(eventData);
       break;
   }
 
@@ -186,6 +187,15 @@ function removeConnectedUser(username) {
       }
     }
   });
+}
+
+function printChatMessage(eventData) {
+  const element = document.createElement("span");
+
+  element.innerHTML = `<p class="system-message">${eventData.message}</p>`;
+
+  chatHistory.appendChild(element);
+  chatHistory.scrollTop = chatHistory.scrollHeight;
 }
 
 function formatDateTime(date) {
