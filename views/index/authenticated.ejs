@@ -1,5 +1,5 @@
 <%- include('../partials/header.ejs', { title: "Code Brew Web Chat Application", user }) %>
-<div class="main-content">
+<div class="main-content chat-layout">
     <h1>Live Chat</h1>
 
     <!-- Error message container (always visible with reserved space) -->
@@ -10,12 +10,15 @@
     </div>
 
     <div id="chat-widget">
-        <div id="chat-history">
-            <!-- chat messages will appear here -->
-        </div>
-        <div id="connected-users">
-            Connected Users:<br>
-            <ul id="connected-users-list"></ul>
+        <div id="chat-main-container">
+                        <div id="connected-users">
+                <p>Connected Users:</p><br>
+                <ul id="connected-users-list"></ul>
+            </div>
+            <div id="chat-history">
+                <!-- chat messages will appear here -->
+            </div>
+
         </div>
         <form name="chat-form" id="chat-form">
             <div class="form-input-container">
