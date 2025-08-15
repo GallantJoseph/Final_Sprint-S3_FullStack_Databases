@@ -1,26 +1,31 @@
 <%- include('partials/header.ejs', {title: "Code Brew Chat Login", user }) %>
-            <div class="main-content">
-                <h1>Welcome to the Code Brew Web Login Page</h1>
-                <form action="/login" method="post">
-                    <% if (errorMessage) { %>
-                        <p class="error-message"><%= errorMessage %></p>
-                    <% } %>
-                    <div class="form-input-container">
-                        <label for="username">Username:</label>
-                        <input type="text" id="username" name="username" required>
-                    </div>
-                    <div class="form-input-container">
-                        <label for="password">Password:</label>
-                        <input type="password" id="password" name="password" required>
-                    </div>
-                     <div class = "button-container">
-                        <a href="/" class="link-button">Go back</a>
-                    <button type="submit" class="link-button">Log in</button>
-                    </div>
-                </form>
-                
-            </div>
+
+<div class="main-content">
+    <h1>Welcome to the Code Brew Web Login Page</h1>
+
+    <!-- Error message container (always reserved space) -->
+    <div class="error-message-container">
+        <% if (errorMessage) { %>
+            <p class="error-message"><%= errorMessage %></p>
+        <% } %>
+    </div>
+
+    <form action="/login" method="post">
+        <div class="form-input-container">
+            <label for="username">Username:</label>
+            <input type="text" id="username" name="username" required>
         </div>
-    <%- include('partials/footer.ejs') %>
-    </body>
+        <div class="form-input-container">
+            <label for="password">Password:</label>
+            <input type="password" id="password" name="password" required>
+        </div>
+        <div class="button-container">
+            <a href="/" class="link-button">Go back</a>
+            <button type="submit" class="link-button">Log in</button>
+        </div>
+    </form>
+</div>
+
+<%- include('partials/footer.ejs') %>
+</body>
 </html>

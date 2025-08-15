@@ -70,9 +70,15 @@ let connectedClients = [];
 app.ws("/ws", async (socket, request) => {
 	connectedClients.push(socket);
 
-	const user = request.session.user;
+	const sessionUser = request.session.user;
 
-	socket.username = user.username;
+	// Always fetch the latest user info from the database to check if they're banned
+	let user = null;
+	if (sessionUser && sessionUser.username) {
+		user = await UserModel.findOne({ username: sessionUser.username }).lean();
+	}
+
+	socket.username = sessionUser?.username;
 
 	// If banned, send a ban message and stop further actions
 	if (user && user.banned) {
@@ -104,6 +110,7 @@ app.ws("/ws", async (socket, request) => {
 				connectedUsernames.push(client.username);
 			}
 		});
+
 		socket.send(
 			JSON.stringify({
 				messageType: MESSAGE_TYPE.allConnectedUsers,
@@ -113,6 +120,7 @@ app.ws("/ws", async (socket, request) => {
 	}
 
 	console.log(`Client connected via websocket, current socket count is: ` + connectedClients.length);
+
 	socket.on("message", async (rawMessage) => {
 		const parsedMessage = JSON.parse(rawMessage);
 		const username = request.session.user.username;
@@ -139,13 +147,14 @@ app.ws("/ws", async (socket, request) => {
 				} catch (error) {
 					console.log(error);
 				}
-
 				break;
+
 			case MESSAGE_TYPE.joinedChat:
 				connectedClients.forEach((client) => {
 					client.send(JSON.stringify({ username, messageType: MESSAGE_TYPE.userJoined }));
 				});
 				break;
+
 			default:
 				break;
 		}
@@ -290,21 +299,37 @@ app.get("/dashboard", async (request, response) => {
 });
 
 app.get("/profile", async (request, response) => {
-	const user = request.session.user;
+	const username = request.session.user.username;
 	const errorMessage = request.session.errorMessage;
 
 	request.session.errorMessage = null;
 
 	// If no user is logged in, redirect to home page
-	if (!user) {
+	if (!username) {
 		return response.redirect("/");
 	}
 
-	return response.render("index/profile", {
-		user,
-		errorMessage,
-		showNavigation: true,
-	});
+	try {
+		let user = await UserModel.findOne({ username: username });
+		if (!user) {
+			request.session.errorMessage = "No user found with that username.";
+			return response.redirect("/");
+		}
+
+		user = user.toObject();
+		user.password = null;
+
+		request.session.errorMessage = null;
+		return response.render("index/profile", {
+			user,
+			errorMessage,
+			showNavigation: true,
+		});
+	} catch (error) {
+		console.log(error);
+		request.session.errorMessage = "Error while retrieving the user.";
+		return response.redirect("/");
+	}
 });
 
 // Get someone else's profile (or own profile in new window)
@@ -390,8 +415,7 @@ app.post("/admin/ban-user", async (req, res) => {
 	// Only admins can ban users
 	if (!user || user.role !== "admin") {
 		req.session.errorMessage = "You do not have permission to ban users.";
-		res.redirect("/");
-		return;
+		return res.redirect("/");
 	}
 
 	const userId = req.body.id;
@@ -399,8 +423,7 @@ app.post("/admin/ban-user", async (req, res) => {
 	// Check if we got a user id
 	if (!userId) {
 		req.session.errorMessage = "No user selected to ban.";
-		res.redirect("/admin");
-		return;
+		return res.redirect("/admin");
 	}
 
 	try {
@@ -410,26 +433,28 @@ app.post("/admin/ban-user", async (req, res) => {
 		// Prevent banning other admins
 		if (userToBan.role === "admin") {
 			req.session.errorMessage = "You cannot ban an admin.";
-			res.redirect("/admin");
-			return;
+			return res.redirect("/admin");
 		}
 
-		// Ban the user
+		// Ban the user in the database
 		await UserModel.findByIdAndUpdate(userId, { banned: true });
 
-		// Send a message to the banned user to disable chat
+		// If they are currently connected via WebSocket, kick them out
 		const bannedUserSocket = connectedClients.find((curClient) => curClient.username === userToBan.username);
 
-		bannedUserSocket.send(
-			JSON.stringify({
-				messageType: MESSAGE_TYPE.banned,
-				message: "You are banned and cannot send messages.",
-			})
-		);
+		if (bannedUserSocket) {
+			bannedUserSocket.send(
+				JSON.stringify({
+					messageType: MESSAGE_TYPE.banned,
+					message: "You are banned and cannot send messages.",
+				})
+			);
+			bannedUserSocket.close(); // <-- boot them immediately
+		}
 
 		res.redirect("/admin");
 	} catch (err) {
-		console.log(err);
+		console.error(err);
 		req.session.errorMessage = "Could not ban the user. Try again.";
 		res.redirect("/admin");
 	}

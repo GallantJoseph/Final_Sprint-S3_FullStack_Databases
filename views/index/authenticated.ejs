@@ -1,29 +1,36 @@
-<%- include('../partials/header.ejs', {title: "Code Brew Web Chat Application", user }) %>
-        <div class="main-content">
-            <h1>Live Chat</h1>
-            <% if (errorMessage) { %>
-                <p class="error-message"><%= errorMessage %></p>
-            <% } %>
-            <div id="chat-widget">
-                <div id="chat-history">
-                    
-                </div>
-                <div id="connected-users">
-                    Connected Users:<br>
-                    <ul id="connected-users-list">
+<%- include('../partials/header.ejs', { title: "Code Brew Web Chat Application", user }) %>
+<div class="main-content chat-layout">
+    <h1>Live Chat</h1>
 
-                    </ul>
-                </div>
-                <form name="chat-form" id="chat-form">
-                    <div class="form-input-container">
-                    <label for="message-textbox">Message:</label>
-                    <input type="text" name="message-textbox" id="message-textbox" />
-                    <button type = "submit" name="send-button" id="send-button">Send</button>
-                    </div>
-                </form>
+    <!-- Error message container (always visible with reserved space) -->
+    <div class="error-message-container">
+        <% if (errorMessage) { %>
+            <p class="error-message"><%= errorMessage %></p>
+        <% } %>
+    </div>
+
+    <div id="chat-widget">
+        <div id="chat-main-container">
+                        <div id="connected-users">
+                <p>Connected Users:</p><br>
+                <ul id="connected-users-list"></ul>
             </div>
+            <div id="chat-history">
+                <!-- chat messages will appear here -->
+            </div>
+
         </div>
-        <script src="/frontend.js" type="application/javascript"></script>
-        <%- include('../partials/footer.ejs') %>
-    </body>
+        <form name="chat-form" id="chat-form">
+            <div class="form-input-container">
+                <label for="message-textbox">Message:</label>
+                <input type="text" name="message-textbox" id="message-textbox" />
+                <button type="submit" name="send-button" id="send-button">Send</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="/frontend.js" type="application/javascript"></script>
+<%- include('../partials/footer.ejs') %>
+</body>
 </html>
