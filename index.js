@@ -30,16 +30,15 @@ const USER_ROLE = {
 };
 
 const MESSAGE_TYPE = {
-	allMessages: "allMessages",
-	allConnectedUsers: "allConnectedUsers",
-	messageSent: "messageSent",
-	messageReceived: "messageReceived",
-	joinedChat: "joinedChat",
-	leftChat: "leftChat",
-	userJoined: "userJoined",
-	userLeft: "userLeft",
-	banned: "banned",
-	unbanned: "unbanned",
+  allMessages: "allMessages",
+  allConnectedUsers: "allConnectedUsers",
+  messageSent: "messageSent",
+  messageReceived: "messageReceived",
+  joinedChat: "joinedChat",
+  leftChat: "leftChat",
+  userJoined: "userJoined",
+  userLeft: "userLeft",
+  banned: "banned",
 };
 
 // Create the User Schema and the Model
@@ -68,117 +67,127 @@ let connectedClients = [];
 //But they are a decent starting point for the routes you'll probably need
 
 app.ws("/ws", async (socket, request) => {
-	connectedClients.push(socket);
+  const sessionUser = request.session.user;
 
-	const sessionUser = request.session.user;
+  // Always fetch the latest user info from the database to check if they're banned
+  let user = null;
+  if (sessionUser && sessionUser.username) {
+    user = await UserModel.findOne({ username: sessionUser.username }).lean();
+  }
 
-	// Always fetch the latest user info from the database to check if they're banned
-	let user = null;
-	if (sessionUser && sessionUser.username) {
-		user = await UserModel.findOne({ username: sessionUser.username }).lean();
-	}
+  socket.username = sessionUser?.username;
 
-	socket.username = sessionUser?.username;
+  // If banned, send a ban message and stop further actions
+  if (user && user.banned) {
+    socket.send(
+      JSON.stringify({
+        messageType: MESSAGE_TYPE.banned,
+        message: "You are banned and cannot send messages.",
+      })
+    );
 
-	// If banned, send a ban message and stop further actions
-	if (user && user.banned) {
-		socket.send(
-			JSON.stringify({
-				messageType: MESSAGE_TYPE.banned,
-				message: "You are banned and cannot send messages.",
-			})
-		);
-		return;
-	}
+    socket.close();
+    return;
+  }
 
-	// Load all the messages when a socket is open and a user is logged in
-	if (user) {
-		const loggedDateTime = request.session.loggedDateTime;
+  // If the user is not banned, add the socket to the list
+  connectedClients.push(socket);
 
-		// Get all the messages after the date and time that the user logged in
-		const messages = await ChatLogModel.find({
-			timeStamp: { $gt: loggedDateTime },
-		});
+  // Load all the messages when a socket is open and a user is logged in
+  if (user) {
+    const loggedDateTime = request.session.loggedDateTime;
 
-		socket.send(JSON.stringify({ messageType: MESSAGE_TYPE.allMessages, messages }));
+    // Get all the messages after the date and time that the user logged in
+    const messages = await ChatLogModel.find({
+      timeStamp: { $gt: loggedDateTime },
+    });
 
-		// Get a list of all the connected users using the sockets array
-		let connectedUsernames = [];
+    socket.send(
+      JSON.stringify({ messageType: MESSAGE_TYPE.allMessages, messages })
+    );
 
-		connectedClients.forEach((client) => {
-			if (client.username !== user.username) {
-				connectedUsernames.push(client.username);
-			}
-		});
+    // Get a list of all the connected users using the sockets array
+    let connectedUsernames = [];
 
-		socket.send(
-			JSON.stringify({
-				messageType: MESSAGE_TYPE.allConnectedUsers,
-				connectedUsernames,
-			})
-		);
-	}
+    connectedClients.forEach((client) => {
+      if (client.username !== user.username) {
+        connectedUsernames.push(client.username);
+      }
+    });
 
-	console.log(`Client connected via websocket, current socket count is: ` + connectedClients.length);
+    socket.send(
+      JSON.stringify({
+        messageType: MESSAGE_TYPE.allConnectedUsers,
+        connectedUsernames,
+      })
+    );
+  }
 
-	socket.on("message", async (rawMessage) => {
-		const parsedMessage = JSON.parse(rawMessage);
-		const username = request.session.user.username;
+  console.log(
+    `Client connected via websocket, current socket count is: ` +
+      connectedClients.length
+  );
 
-		switch (parsedMessage.messageType) {
-			case MESSAGE_TYPE.messageSent:
-				try {
-					const message = parsedMessage.message;
-					const timeStamp = parsedMessage.timeStamp;
+  socket.on("message", async (rawMessage) => {
+    const parsedMessage = JSON.parse(rawMessage);
+    const username = request.session.user.username;
 
-					await ChatLogModel.create({ username, message, timeStamp });
+    switch (parsedMessage.messageType) {
+      case MESSAGE_TYPE.messageSent:
+        try {
+          const message = parsedMessage.message;
+          const timeStamp = parsedMessage.timeStamp;
 
-					// Once the message has been saved to the database, we then send it to the connected users
-					connectedClients.forEach((client) => {
-						client.send(
-							JSON.stringify({
-								username,
-								message: message,
-								timeStamp: timeStamp,
-								messageType: MESSAGE_TYPE.messageReceived,
-							})
-						);
-					});
-				} catch (error) {
-					console.log(error);
-				}
-				break;
+          await ChatLogModel.create({ username, message, timeStamp });
 
-			case MESSAGE_TYPE.joinedChat:
-				connectedClients.forEach((client) => {
-					client.send(JSON.stringify({ username, messageType: MESSAGE_TYPE.userJoined }));
-				});
-				break;
+          // Once the message has been saved to the database, we then send it to the connected users
+          connectedClients.forEach((client) => {
+            client.send(
+              JSON.stringify({
+                username,
+                message: message,
+                timeStamp: timeStamp,
+                messageType: MESSAGE_TYPE.messageReceived,
+              })
+            );
+          });
+        } catch (error) {
+          console.log(error);
+        }
+        break;
 
-			default:
-				break;
-		}
-	});
+      case MESSAGE_TYPE.joinedChat:
+        connectedClients.forEach((client) => {
+          client.send(
+            JSON.stringify({ username, messageType: MESSAGE_TYPE.userJoined })
+          );
+        });
+        break;
 
-	socket.on("close", () => {
-		const socketIndex = connectedClients.indexOf(socket);
+      default:
+        break;
+    }
+  });
 
-		if (socketIndex !== -1) {
-			connectedClients.splice(socketIndex, 1);
-		}
+  socket.on("close", () => {
+    const socketIndex = connectedClients.indexOf(socket);
 
-		// Tell all remaining clients they left
-		connectedClients.forEach((client) => {
-			if (client !== socket) {
-				client.send(
-					JSON.stringify({
-						username: socket.username,
-						messageType: MESSAGE_TYPE.userLeft,
-					})
-				);
-			}
-		});
-	});
+    if (socketIndex !== -1) {
+      connectedClients.splice(socketIndex, 1);
+    }
+
+    // Tell all remaining clients they left
+    connectedClients.forEach((client) => {
+      if (client !== socket) {
+        client.send(
+          JSON.stringify({
+            username: socket.username,
+            messageType: MESSAGE_TYPE.userLeft,
+          })
+        );
+      }
+    });
+  });
 });
 
 app.get("/", async (request, response) => {
@@ -299,29 +308,32 @@ app.get("/dashboard", async (request, response) => {
 });
 
 app.get("/profile", async (request, response) => {
-	const username = request.session.user.username;
+	const user = request.session.user;
 	const errorMessage = request.session.errorMessage;
 
 	request.session.errorMessage = null;
 
 	// If no user is logged in, redirect to home page
-	if (!username) {
+	if (!user) {
 		return response.redirect("/");
 	}
 
 	try {
-		let user = await UserModel.findOne({ username: username });
-		if (!user) {
+		let userFound = await UserModel.findOne({ username: user.username });
+		if (!userFound) {
 			request.session.errorMessage = "No user found with that username.";
 			return response.redirect("/");
 		}
 
-		user = user.toObject();
-		user.password = null;
+		userFound = userFound.toObject();
+		userFound.password = null;
+
+		// Update the current user from the database
+		request.session.user = userFound;
 
 		request.session.errorMessage = null;
 		return response.render("index/profile", {
-			user,
+			user: userFound,
 			errorMessage,
 			showNavigation: true,
 		});
@@ -334,38 +346,39 @@ app.get("/profile", async (request, response) => {
 
 // Get someone else's profile (or own profile in new window)
 app.get("/profile/:username", async (request, response) => {
-	const username = request.params.username;
-	const user = request.session.user; // logged-in user
-	const errorMessage = request.session.errorMessage;
+  const username = request.params.username;
+  const user = request.session.user; // logged-in user
+  const errorMessage = request.session.errorMessage;
 
-	if (!user) {
-		return response.redirect("/");
-	}
+  if (!user) {
+    request.session.errorMessage = "You must be logged in to access the profile page."
+    return response.redirect("/");
+  }
 
-	try {
-		let userFound = await UserModel.findOne({ username });
-		if (!userFound) {
-			request.session.errorMessage = "No user found with that username.";
-			return response.redirect("/");
-		}
+  try {
+    let userFound = await UserModel.findOne({ username });
+    if (!userFound) {
+      request.session.errorMessage = "No user found with that username.";
+      return response.redirect("/");
+    }
 
-		userFound = userFound.toObject();
-		userFound.password = null;
+    userFound = userFound.toObject();
+    userFound.password = null;
 
-		// Always hide navigation for this route
-		const showNavigation = false;
+    // Always hide navigation for this route
+    const showNavigation = false;
 
-		request.session.errorMessage = null;
-		return response.render("index/profile", {
-			user: userFound,
-			errorMessage,
-			showNavigation,
-		});
-	} catch (error) {
-		console.log(error);
-		request.session.errorMessage = "Error while retrieving the user.";
-		return response.redirect("/");
-	}
+    request.session.errorMessage = null;
+    return response.render("index/profile", {
+      user: userFound,
+      errorMessage,
+      showNavigation,
+    });
+  } catch (error) {
+    console.log(error);
+    request.session.errorMessage = "Error while retrieving the user.";
+    return response.redirect("/");
+  }
 });
 
 app.post("/logout", (request, response) => {
@@ -375,132 +388,128 @@ app.post("/logout", (request, response) => {
 });
 
 app.get("/admin", async (request, response) => {
-	const user = request.session.user;
-	const errorMessage = request.session.errorMessage;
+  const user = request.session.user;
+  const errorMessage = request.session.errorMessage;
 
-	// If no user is logged in, redirect to home page
-	if (!user) {
-		return response.redirect("/");
-	}
+  // If no user is logged in, redirect to home page
+  if (!user) {
+    request.session.errorMessage = "You must be logged in as an administrator to access the Admin Dashboard."
+    return response.redirect("/");
+  }
 
-	const isAdmin = user.role == "admin";
+  const isAdmin = user.role === "admin";
 
-	if (!isAdmin) {
-		request.session.errorMessage = "You do not have access to the Admin Dashboard, as you are not an admin.";
-		return response.redirect("/");
-	}
+  if (!isAdmin) {
+    request.session.errorMessage =
+      "You do not have access to the Admin Dashboard, as you are not an admin.";
+    return response.redirect("/");
+  }
 
-	try {
-		const allUsers = await UserModel.find({}, { password: 0, __v: 0 });
+  try {
+    const allUsers = await UserModel.find({}, { password: 0, __v: 0 });
 
-		// Reset the error message and render the Admin Dashboard page
-		request.session.errorMessage = null;
-		return response.render("index/admin", {
-			user,
-			errorMessage,
-			allUsers,
-			showNavigation: true,
-		});
-	} catch (error) {
-		console.log(`Error while retrieving the list of users: ${error}`);
-		request.session.errorMessage = "Error while retrieving the list of users.";
-	}
+    // Reset the error message and render the Admin Dashboard page
+    request.session.errorMessage = null;
+    return response.render("index/admin", {
+      user,
+      errorMessage,
+      allUsers,
+      showNavigation: true,
+    });
+  } catch (error) {
+    console.log(`Error while retrieving the list of users: ${error}`);
+    request.session.errorMessage = "Error while retrieving the list of users.";
+  }
 
-	return response.redirect("/");
+  return response.redirect("/");
 });
 
 app.post("/admin/ban-user", async (req, res) => {
-	const user = req.session.user;
+  const user = req.session.user;
 
-	// Only admins can ban users
-	if (!user || user.role !== "admin") {
-		req.session.errorMessage = "You do not have permission to ban users.";
-		return res.redirect("/");
-	}
+  // Only admins can ban users
+  if (!user || user.role !== "admin") {
+    req.session.errorMessage = "You do not have permission to ban users.";
+    return res.redirect("/");
+  }
 
-	const userId = req.body.id;
+  const userId = req.body.id;
 
-	// Check if we got a user id
-	if (!userId) {
-		req.session.errorMessage = "No user selected to ban.";
-		return res.redirect("/admin");
-	}
+  // Check if we got a user id
+  if (!userId) {
+    req.session.errorMessage = "No user selected to ban.";
+    return res.redirect("/admin");
+  }
 
-	try {
-		// Find the user we want to ban
-		const userToBan = await UserModel.findById(userId);
+  try {
+    // Find the user we want to ban
+    const userToBan = await UserModel.findById(userId);
 
-		// Prevent banning other admins
-		if (userToBan.role === "admin") {
-			req.session.errorMessage = "You cannot ban an admin.";
-			return res.redirect("/admin");
-		}
+    // Prevent banning other admins
+    if (userToBan.role === "admin") {
+      req.session.errorMessage = "You cannot ban an admin.";
+      return res.redirect("/admin");
+    }
 
-		// Ban the user in the database
-		await UserModel.findByIdAndUpdate(userId, { banned: true });
+    // Ban the user in the database
+    await UserModel.findByIdAndUpdate(userId, { banned: true });
 
-		// If they are currently connected via WebSocket, kick them out
-		const bannedUserSocket = connectedClients.find((curClient) => curClient.username === userToBan.username);
+    // If they are currently connected via WebSocket, kick them out
+    const bannedUserSocket = connectedClients.find(
+      (curClient) => curClient.username === userToBan.username
+    );
 
-		if (bannedUserSocket) {
-			bannedUserSocket.send(
-				JSON.stringify({
-					messageType: MESSAGE_TYPE.banned,
-					message: "You are banned and cannot send messages.",
-				})
-			);
-			bannedUserSocket.close(); // <-- boot them immediately
-		}
+    if (bannedUserSocket) {
+      await bannedUserSocket.send(
+        JSON.stringify({
+          messageType: MESSAGE_TYPE.banned,
+          message: "You are banned and cannot send messages.",
+        })
+      );
 
-		res.redirect("/admin");
-	} catch (err) {
-		console.error(err);
-		req.session.errorMessage = "Could not ban the user. Try again.";
-		res.redirect("/admin");
-	}
+      bannedUserSocket.close(); // <-- boot them immediately
+    }
+
+    res.redirect("/admin");
+  } catch (err) {
+    console.error(err);
+    req.session.errorMessage = "Could not ban the user. Try again.";
+    res.redirect("/admin");
+  }
 });
 
 app.post("/admin/unban-user", async (req, res) => {
-	const user = req.session.user;
+  const user = req.session.user;
 
-	// Check if user is admin
-	if (!user || user.role !== "admin") {
-		req.session.errorMessage = "You do not have the permissions to un-ban Users.";
-		res.redirect("/");
-		return;
-	}
+  // Check if user is admin
+  if (!user || user.role !== "admin") {
+    req.session.errorMessage =
+      "You do not have the permissions to un-ban Users.";
+    res.redirect("/");
+    return;
+  }
 
-	const userId = req.body.id;
+  const userId = req.body.id;
 
-	// Check if we got a user id
-	if (!userId) {
-		req.session.errorMessage = "No user selected to un-ban.";
-		res.redirect("/admin");
-		return;
-	}
+  // Check if we got a user id
+  if (!userId) {
+    req.session.errorMessage = "No user selected to un-ban.";
+    res.redirect("/admin");
+    return;
+  }
 
-	// Try to unban the user
-	try {
-		const userToUnban = await UserModel.findByIdAndUpdate(userId, {
-			banned: false,
-		});
+  // Try to unban the user
+  try {
+    const userToUnban = await UserModel.findByIdAndUpdate(userId, {
+      banned: false,
+    });
 
-		// Send a message to the unbanned user to re-enable the chat
-		const unbannedUserSocket = connectedClients.find((curClient) => curClient.username === userToUnban.username);
-
-		unbannedUserSocket.send(
-			JSON.stringify({
-				messageType: MESSAGE_TYPE.unbanned,
-				message: "You have been unbanned.",
-			})
-		);
-
-		res.redirect("/admin");
-	} catch (err) {
-		console.log(err);
-		req.session.errorMessage = "Could not unban the user. Try again.";
-		res.redirect("/admin");
-	}
+    res.redirect("/admin");
+  } catch (err) {
+    console.log(err);
+    req.session.errorMessage = "Could not unban the user. Try again.";
+    res.redirect("/admin");
+  }
 });
 
 mongoose

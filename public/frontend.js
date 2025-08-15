@@ -18,7 +18,6 @@ const MESSAGE_TYPE = {
   userJoined: "userJoined",
   userLeft: "userLeft",
   banned: "banned",
-  unbanned: "unbanned",
 };
 
 webSocket.addEventListener("message", (event) => {
@@ -73,16 +72,6 @@ webSocket.addEventListener("message", (event) => {
       element.innerHTML = `<p class="system-message">${eventData.message}</p>`;
       chatHistory.appendChild(element);
       chatHistory.scrollTop = chatHistory.scrollHeight;
-      break;
-
-    case MESSAGE_TYPE.unbanned:
-      messageInput.disabled = false;
-      chatForm.querySelector("button").disabled = false;
-
-      // Show the your free message in chat
-      element = document.createElement("span");
-      element.innerHTML = `<p class="system-message">${eventData.message}</p>`;
-      chatHistory.appendChild(element);
       break;
   }
 
