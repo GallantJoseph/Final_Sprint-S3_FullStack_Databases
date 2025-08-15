@@ -246,20 +246,28 @@ body header {
 .go-back-button:hover {
   background-color: #4b2a7f; /* darker purple */
 }
+/* trying to move chat box to right and users joined to left*/
+#chat-widget {
+  position: relative; /* allows connected users to be positioned absolutely */
+  display: flex;
+  flex-direction: column; /* chat + input stays vertical */
+  align-items: center; /* center chat */
+}
 
 /* Chat container */
 #chat-history {
-  background-color: #1c2431; /* dark gray-blue */
-  border: 2px solid #30363d; /* subtle border */
+  background-color: #1c2431;
+  border: 2px solid #30363d;
   color: #c9d1d9;
-  box-sizing: border-box;
   border-radius: 12px;
   padding: 24px;
-  width: 70vw;
+  width: 60vw;
   height: 60vh;
   overflow-y: auto;
   font-family: Arial, sans-serif;
   box-shadow: 0 0 20px rgba(0, 0, 0, 0.7);
+  position: relative;
+  z-index: 1; /* keep above background */
 }
 
 /* Chat message styling - brighter text for contrast */
@@ -351,4 +359,95 @@ body header {
 .ban-button:hover,
 .unban-button:hover {
   opacity: 0.9;
+}
+/*.  new code from her blow
+
+
+fvf
+f
+f
+f*/
+/* Connected Users container */
+#connected-users {
+  position: absolute;
+  left: -16vw; /* move it left of chat container */
+  top: 0;
+  background-color: #1c2431;
+  border: 2px solid #30363d;
+  border-radius: 12px;
+  padding: 24px;
+  width: 12vw;
+  height: 60vh;
+  overflow-y: auto;
+  font-family: Arial, sans-serif;
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+}
+
+#connected-users-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#connected-users-list li {
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  background-color: #2a3751;
+  border-radius: 8px;
+  font-size: 14px;
+  word-wrap: break-word;
+}
+
+#connected-users-list li a {
+  color: #58a6ff;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+#connected-users-list li a:hover {
+  text-decoration: underline;
+}
+/* Profile Card */
+.profile-card {
+  background-color: #1c2431; /* dark card to match theme */
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+  padding: 30px;
+  max-width: 400px;
+  width: 100%;
+  text-align: center;
+  color: #c9d1d9;
+  font-family: "Lato", sans-serif;
+}
+
+.profile-card h2 {
+  margin-bottom: 15px;
+  font-size: 28px;
+  color: #58a6ff; /* bright username color */
+}
+
+.profile-card p {
+  margin: 10px 0;
+  font-size: 16px;
+}
+
+.profile-card span {
+  font-weight: bold;
+  color: #f0f6fc;
+}
+/* Container always occupies space to prevent layout shift */
+.error-message-container {
+  min-height: 3.2em; /* Adjust for ~2 lines of text */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+/* Actual error message styling */
+.error-message {
+  color: red;
+  font-weight: bold;
+  text-align: center;
+  line-height: 1.2em;
 }
