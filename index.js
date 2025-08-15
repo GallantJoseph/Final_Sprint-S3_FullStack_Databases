@@ -165,7 +165,7 @@ app.ws("/ws", async (socket, request) => {
             );
           });
         } catch (error) {
-          console.log(error);
+          console.log(`Something went wrong while saving/sending message to user: ${error}`);
         }
         break;
 
@@ -355,7 +355,7 @@ app.get("/profile", async (request, response) => {
 			showNavigation: true,
 		});
 	} catch (error) {
-		console.log(error);
+		console.log(`Error while retrieving the user: ${error}`);
 		request.session.errorMessage = "Error while retrieving the user.";
 		return response.redirect("/");
 	}
@@ -392,7 +392,7 @@ app.get("/profile/:username", async (request, response) => {
       showNavigation,
     });
   } catch (error) {
-    console.log(error);
+    console.log(`Error while retrieving the user: ${error}`);
     request.session.errorMessage = "Error while retrieving the user.";
     return response.redirect("/");
   }
@@ -407,7 +407,8 @@ app.post("/logout", async (request, response) => {
         await socket.close();
       }
   } catch (error) {
-    console.log(error);
+    request.session.errorMessage = "Error while logging out.";
+    console.log(`Error while logging out: ${error}`);
   }
 
   // Make sure the socket is closed and redirect the user to the home page
@@ -538,8 +539,8 @@ app.post("/admin/unban-user", async (req, res) => {
 
     res.redirect("/admin");
   } catch (error) {
-    console.log(error);
     req.session.errorMessage = "Could not unban the user. Try again.";
+    console.log(`Could not unban the user: ${error}`);
     res.redirect("/admin");
   }
 });
