@@ -39,7 +39,6 @@ const MESSAGE_TYPE = {
   userJoined: "userJoined",
   userLeft: "userLeft",
   banned: "banned",
-  unbanned: "unbanned",
 };
 
 // Create the User Schema and the Model
@@ -68,8 +67,6 @@ let connectedClients = [];
 //But they are a decent starting point for the routes you'll probably need
 
 app.ws("/ws", async (socket, request) => {
-  connectedClients.push(socket);
-
   const sessionUser = request.session.user;
 
   // Always fetch the latest user info from the database to check if they're banned
@@ -88,8 +85,13 @@ app.ws("/ws", async (socket, request) => {
         message: "You are banned and cannot send messages.",
       })
     );
+
+    socket.close();
     return;
   }
+
+  // If the user is not banned, add the socket to the list
+  connectedClients.push(socket);
 
   // Load all the messages when a socket is open and a user is logged in
   if (user) {
@@ -318,6 +320,7 @@ app.get("/profile", async (request, response) => {
 
   // If no user is logged in, redirect to home page
   if (!user) {
+    request.session.errorMessage = "You must be logged in to access the profile page."
     return response.redirect("/");
   }
 
@@ -335,6 +338,7 @@ app.get("/profile/:username", async (request, response) => {
   const errorMessage = request.session.errorMessage;
 
   if (!user) {
+    request.session.errorMessage = "You must be logged in to access the profile page."
     return response.redirect("/");
   }
 
@@ -376,10 +380,11 @@ app.get("/admin", async (request, response) => {
 
   // If no user is logged in, redirect to home page
   if (!user) {
+    request.session.errorMessage = "You must be logged in as an administrator to access the Admin Dashboard."
     return response.redirect("/");
   }
 
-  const isAdmin = user.role == "admin";
+  const isAdmin = user.role === "admin";
 
   if (!isAdmin) {
     request.session.errorMessage =
@@ -442,12 +447,13 @@ app.post("/admin/ban-user", async (req, res) => {
     );
 
     if (bannedUserSocket) {
-      bannedUserSocket.send(
+      await bannedUserSocket.send(
         JSON.stringify({
           messageType: MESSAGE_TYPE.banned,
           message: "You are banned and cannot send messages.",
         })
       );
+
       bannedUserSocket.close(); // <-- boot them immediately
     }
 
@@ -484,18 +490,6 @@ app.post("/admin/unban-user", async (req, res) => {
     const userToUnban = await UserModel.findByIdAndUpdate(userId, {
       banned: false,
     });
-
-    // Send a message to the unbanned user to re-enable the chat
-    const unbannedUserSocket = connectedClients.find(
-      (curClient) => curClient.username === userToUnban.username
-    );
-
-    unbannedUserSocket.send(
-      JSON.stringify({
-        messageType: MESSAGE_TYPE.unbanned,
-        message: "You have been unbanned.",
-      })
-    );
 
     res.redirect("/admin");
   } catch (err) {
